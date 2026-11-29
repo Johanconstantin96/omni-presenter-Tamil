@@ -571,6 +571,14 @@ fn render_sidebar(
                     .max_height(content_h)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
+                        // Aradhanai: Rechtsklick setzt in egui den Cursor neu und hebt damit die
+                        // Markierung auf. Markierung beim Drücken merken und danach wiederherstellen,
+                        // damit „Kopieren“ und „Ausschneiden“ im Kontextmenü funktionieren.
+                        let saved_sel_id = egui::Id::unique("song_editor_ctx_selection");
+                        if ui.input(|i| i.pointer.secondary_pressed()) {
+                            let sel = state.song_editor.selection;
+                            ui.ctx().data_mut(|d| d.insert_temp(saved_sel_id, sel));
+                        }
                         let output = egui::TextEdit::multiline(&mut state.song_editor.text)
                             .id(egui::Id::unique(editing::TEXT_EDIT_ID))
                             .frame(egui::Frame::NONE)
@@ -585,6 +593,24 @@ fn render_sidebar(
                             if let Some(range) = output.cursor_range {
                                 let range = range.as_sorted_char_range();
                                 state.song_editor.selection = (range.start.0, range.end.0);
+                            }
+                        }
+
+                        let secondary_active = ui.input(|i| {
+                            i.pointer.secondary_down() || i.pointer.secondary_released()
+                        });
+                        if secondary_active
+                            && let Some((a, b)) =
+                                ui.ctx().data(|d| d.get_temp::<(usize, usize)>(saved_sel_id))
+                        {
+                            state.song_editor.selection = (a, b);
+                            let id = egui::Id::unique(editing::TEXT_EDIT_ID);
+                            if let Some(mut edit) = egui::TextEdit::load_state(ui.ctx(), id) {
+                                edit.cursor.set_char_range(Some(egui::text_selection::CCursorRange::two(
+                                    egui::text::CCursor::new(a),
+                                    egui::text::CCursor::new(b),
+                                )));
+                                edit.store(ui.ctx(), id);
                             }
                         }
 
@@ -606,7 +632,30 @@ fn render_sidebar(
                             )
                             .clicked()
                             {
-                                ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+                                // Direkt aus der Zwischenablage einfügen (zuverlässiger als ein
+                                // Einfüge-Ereignis, das erst nach dem Schließen des Menüs ankommt).
+                                match arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
+                                    Ok(clip) => {
+                                        let (a, b) = state.song_editor.selection;
+                                        let (s, e) = if a < b { (a, b) } else { (b, a) };
+                                        let text = &state.song_editor.text;
+                                        let bs = text.char_indices().nth(s).map(|(i, _)| i).unwrap_or(text.len());
+                                        let be = text.char_indices().nth(e).map(|(i, _)| i).unwrap_or(text.len());
+                                        state.song_editor.text.replace_range(bs..be, &clip);
+                                        let pos = s + clip.chars().count();
+                                        state.song_editor.selection = (pos, pos);
+                                        let id = egui::Id::unique(editing::TEXT_EDIT_ID);
+                                        if let Some(mut edit) = egui::TextEdit::load_state(ui.ctx(), id) {
+                                            edit.cursor.set_char_range(Some(
+                                                egui::text_selection::CCursorRange::one(egui::text::CCursor::new(pos)),
+                                            ));
+                                            edit.store(ui.ctx(), id);
+                                        }
+                                    }
+                                    Err(_) => {
+                                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+                                    }
+                                }
                                 output.response.request_focus();
                                 ui.close();
                             }
@@ -640,6 +689,14 @@ fn render_sidebar(
                                         ui.ctx().copy_text(selected_text);
                                         state.song_editor.text.replace_range(byte_start..byte_end, "");
                                         state.song_editor.selection = (s, s);
+                                        let id = egui::Id::unique(editing::TEXT_EDIT_ID);
+                                        if let Some(mut edit) = egui::TextEdit::load_state(ui.ctx(), id) {
+                                            edit.cursor.set_char_range(Some(
+                                                egui::text_selection::CCursorRange::one(egui::text::CCursor::new(s)),
+                                            ));
+                                            edit.store(ui.ctx(), id);
+                                        }
+                                        output.response.request_focus();
                                         ui.close();
                                     }
                                 }
