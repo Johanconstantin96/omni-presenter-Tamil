@@ -832,6 +832,12 @@ impl AppSettings {
         self.bible_enabled = true;
         // Aradhanai: Teamchat wird nicht gebraucht.
         self.chat_enabled = false;
+        // Aradhanai: Green-Key-Grün darf nur über `chroma_monitors` kommen, nie als
+        // gespeicherter Hintergrund (ältere Versionen konnten es auf alle Bildschirme kopieren).
+        self.monitor_backgrounds.retain(|_, bg| *bg != CHROMA_BACKGROUND);
+        if self.physical_background == CHROMA_BACKGROUND {
+            self.physical_background = PhysicalBackground::default();
+        }
         if self.aradhanai_settings_version < 1 {
             // Liedtitel nicht als eigene Folie.
             self.projection.lyrics.show_title_slide = false;
@@ -1000,6 +1006,17 @@ impl AppSettings {
         &self.physical_background
     }
 
+    /// Gespeicherter Hintergrund eines Bildschirms ohne Green-Key-Ersatz. Für Einstellungs-
+    /// dialoge, damit das Grün nie in die Hintergründe anderer Bildschirme kopiert wird.
+    pub fn stored_wallpaper_for_monitor(&self, monitor_name: &str) -> &PhysicalBackground {
+        if !monitor_name.is_empty()
+            && let Some(bg) = self.monitor_backgrounds.get(monitor_name)
+        {
+            return bg;
+        }
+        &self.physical_background
+    }
+
     pub fn effective_wallpaper(&self, monitor_name: &str) -> &PhysicalBackground {
         if self.is_chroma_monitor(monitor_name) {
             return &CHROMA_BACKGROUND;
@@ -1064,6 +1081,55 @@ pub static CHROMA_BACKGROUND: PhysicalBackground = PhysicalBackground::Color { r
 
 /// Design für Green-Key-Ausgänge: einfarbig grün, weiße Schrift mit schwarzer
 /// Kontur, Text im unteren Drittel (wie eine Bauchbinde im Livestream).
+/// Kopiert ein Hintergrundbild nach `<App-Ordner>/Hintergruende/` und gibt den relativen
+/// Pfad zurück. Existiert schon eine gleichnamige Datei mit anderem Inhalt, wird nummeriert.
+pub fn store_background_file(source: &std::path::Path) -> Result<String, String> {
+    let base = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let dir = base.join("Hintergruende");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file_name = source
+        .file_name()
+        .ok_or_else(|| "Ungültiger Dateiname".to_string())?
+        .to_string_lossy()
+        .to_string();
+    let stem = source.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let ext = source.extension().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let source_len = std::fs::metadata(source).map(|m| m.len()).ok();
+    let mut name = file_name;
+    let mut n = 2;
+    loop {
+        let target = dir.join(&name);
+        if !target.exists() {
+            std::fs::copy(source, &target).map_err(|e| e.to_string())?;
+            break;
+        }
+        if std::fs::metadata(&target).map(|m| m.len()).ok() == source_len {
+            break; // gleiche Datei schon vorhanden
+        }
+        name = format!("{stem} ({n}).{ext}");
+        n += 1;
+    }
+    Ok(format!("Hintergruende/{name}"))
+}
+
+/// Relative Medienpfade (z. B. `Hintergruende/bild.jpg`) gegen den App-Ordner auflösen.
+pub fn resolve_app_relative_path(path: &str) -> std::borrow::Cow<'_, str> {
+    let p = std::path::Path::new(path);
+    if p.is_absolute() || p.exists() || path.contains("://") {
+        return std::borrow::Cow::Borrowed(path);
+    }
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+        let candidate = dir.join(p);
+        if candidate.exists() {
+            return std::borrow::Cow::Owned(candidate.to_string_lossy().to_string());
+        }
+    }
+    std::borrow::Cow::Borrowed(path)
+}
+
 pub fn chroma_theme(base: &crate::core::models::PresentationTheme) -> crate::core::models::PresentationTheme {
     let green = eframe::egui::Color32::from_rgb(CHROMA_GREEN[0], CHROMA_GREEN[1], CHROMA_GREEN[2]);
     let mut theme = base.clone();
@@ -1086,3 +1152,7 @@ pub fn chroma_theme(base: &crate::core::models::PresentationTheme) -> crate::cor
     theme.box_h = 0.30;
     theme
 }
+
+#[cfg(test)]
+#[path = "preferences_tests.rs"]
+mod aradhanai_tests;

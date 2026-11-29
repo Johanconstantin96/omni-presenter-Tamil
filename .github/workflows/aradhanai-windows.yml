@@ -40,4 +40,4 @@ jobs:
           name: Aradhanai-portable
           path: Aradhanai
       - name: Aradhanai-Tests (nach dem Upload, damit der Build trotzdem verfügbar ist)
-        run: cargo test --release --locked --target x86_64-pc-windows-msvc --bin omni-presenter -- arrow_at_song_end previous_slide_navigates stanza_label lyric_search
+        run: cargo test --release --locked --target x86_64-pc-windows-msvc --bin omni-presenter -- arrow_at_song_end previous_slide_navigates stanza_label lyric_search chroma_only

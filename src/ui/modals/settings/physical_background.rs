@@ -79,7 +79,7 @@ pub(super) fn render(
         let mut current_bg = if is_all {
             draft.physical_background.clone()
         } else {
-            draft.wallpaper_for_monitor(&selected_monitors[0]).clone()
+            draft.stored_wallpaper_for_monitor(&selected_monitors[0]).clone()
         };
         let prev_bg = current_bg.clone();
 

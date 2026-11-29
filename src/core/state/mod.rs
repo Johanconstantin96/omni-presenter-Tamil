@@ -836,6 +836,40 @@ impl ControlPanelState {
         self.theme_editor.open = true;
     }
 
+    /// Aradhanai: neues Design mit eigenem Hintergrundbild. Das Bild wird in den Ordner
+    /// „Hintergruende“ neben der App kopiert (relativer Pfad → funktioniert auch am Church-PC).
+    /// Die Schrift-Einstellungen kommen vom Design „Schwarz“ (großer, füllender Text).
+    pub fn open_create_theme_from_image(&mut self, source: &std::path::Path) -> Result<(), String> {
+        let stored = crate::core::preferences::store_background_file(source)?;
+        let mut theme = self
+            .themes
+            .iter()
+            .find(|t| t.id == "aradhanai_black")
+            .cloned()
+            .unwrap_or_else(|| PresentationTheme::aradhanai_plain_themes().remove(0));
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        theme.id = format!("custom_bg_{stamp}");
+        theme.name = source
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| "Eigener Hintergrund".into());
+        theme.is_favorite = false;
+        theme.bg_type = "image".into();
+        theme.bg_image_path = stored;
+        // Weiße Schrift mit Kontur, damit sie auf jedem Bild lesbar bleibt.
+        theme.text_color = eframe::egui::Color32::WHITE;
+        theme.outline_enabled = true;
+        theme.outline_color = eframe::egui::Color32::BLACK;
+        theme.outline_width = theme.outline_width.max(2.0);
+        self.open_create_theme();
+        self.theme_editor.editing = theme;
+        self.theme_editor.bg_tab = 1;
+        Ok(())
+    }
+
     pub fn open_edit_theme(&mut self, index: usize) {
         if index < self.themes.len() {
             self.theme_editor.editing_index = Some(index);

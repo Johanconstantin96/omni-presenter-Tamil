@@ -4,7 +4,7 @@ use crate::core::state::ControlPanelState;
 use crate::ui::theme::AppTheme;
 use eframe::egui::{self, Color32, FontId, Margin, RichText, Stroke, StrokeKind, Vec2};
 use egui_phosphor::regular::{
-    IMAGE_SQUARE, BROADCAST, MONITOR, SNOWFLAKE,
+    IMAGE_SQUARE, BROADCAST, MONITOR, PENCIL_SIMPLE, PLUS, SNOWFLAKE,
     CHECK, EYE, EYE_SLASH, GEAR, MAGNIFYING_GLASS, PALETTE, PLAY, STAR,
     TELEVISION_SIMPLE, X,
 };
@@ -211,6 +211,8 @@ pub(crate) fn live_theme_control(
     .on_hover_text(language.text("control-change-live-theme"));
 
     let mut selected_theme = None;
+    let mut add_background = false;
+    let mut edit_current = false;
     egui::Popup::menu(&response)
         .id(popup_id)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
@@ -263,7 +265,6 @@ pub(crate) fn live_theme_control(
                     );
                     ui.add_space(14.0);
                 });
-                return;
             }
 
             egui::ScrollArea::vertical()
@@ -387,7 +388,44 @@ pub(crate) fn live_theme_control(
                             }
                         });
                 });
+
+            ui.separator();
+            let add = ui
+                .add_sized(
+                    egui::vec2(ui.available_width(), 28.0),
+                    egui::Button::new(
+                        RichText::new(format!("{PLUS}  Eigenen Hintergrund hinzufügen…")).size(12.0),
+                    ),
+                )
+                .on_hover_text("Bild auswählen (JPG/PNG) – daraus wird ein neues Design");
+            if add.clicked() {
+                add_background = true;
+                egui::Popup::close_id(ui.ctx(), popup_id);
+            }
+            let edit = ui.add_sized(
+                egui::vec2(ui.available_width(), 26.0),
+                egui::Button::new(RichText::new(format!("{PENCIL_SIMPLE}  Aktuelles Design bearbeiten")).size(12.0)),
+            );
+            if edit.clicked() {
+                edit_current = true;
+                egui::Popup::close_id(ui.ctx(), popup_id);
+            }
         });
+
+    if add_background
+        && let Some(path) = rfd::FileDialog::new()
+            .set_title("Hintergrundbild auswählen")
+            .add_filter("Bilder", &["jpg", "jpeg", "png", "webp", "bmp"])
+            .pick_file()
+        && let Err(error) = state.open_create_theme_from_image(&path)
+    {
+        state.notify(format!("Hintergrund konnte nicht kopiert werden: {error}"));
+    }
+    if edit_current
+        && let Some(index) = state.themes.iter().position(|t| t.id == current_id)
+    {
+        state.open_edit_theme(index);
+    }
 
     if let Some(idx) = selected_theme {
         state.selected_theme_index = idx;

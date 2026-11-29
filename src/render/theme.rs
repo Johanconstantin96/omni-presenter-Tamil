@@ -29,7 +29,8 @@ pub fn get_or_load_texture(ctx: &egui::Context, path: &str) -> Option<egui::Text
             return cached_opt.clone();
         }
 
-    let loaded = match crate::services::images::request(ctx, path, 4096) {
+    let resolved = crate::core::preferences::resolve_app_relative_path(path);
+    let loaded = match crate::services::images::request(ctx, &resolved, 4096) {
         crate::services::images::ImageLoad::Ready(image) => {
             Some(ctx.load_texture(path, image.color, egui::TextureOptions::LINEAR))
         }
