@@ -426,3 +426,16 @@ fn test_incoming_import_updates_slide_deck_and_shows_song_immediately() {
     assert_eq!(app.control_state.selected_tab, 0);
     assert!(app.control_state.toast.is_some());
 }
+
+#[test]
+fn stage_next_line_uses_next_slide_or_playlist_title() {
+    let settings = crate::core::preferences::AppSettings::default();
+    assert_eq!(
+        super::output::next_line_for_stage(Some("#*Refrain\nYesu nallavar\nZweite"), true, &settings, "X", None),
+        Some("Yesu nallavar".to_string())
+    );
+    assert_eq!(
+        super::output::next_line_for_stage(None, true, &settings, "X", Some("Lied B")),
+        Some("Nächstes: Lied B".to_string())
+    );
+}

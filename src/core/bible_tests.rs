@@ -75,3 +75,18 @@ fn bundled_bibles_load_cleanly_with_metadata() {
     }
 }
 
+
+#[test]
+fn parallel_translation_sits_above_bottom_reference_and_strips_cleanly() {
+    use crate::core::bible::{
+        BibleReferencePosition, BibleSettings, merge_parallel_translation, strip_parallel_translation,
+    };
+    let mut settings = BibleSettings::default();
+    settings.reference_position = BibleReferencePosition::BelowVerse;
+    let primary = "//ref-pos: below\nதேவன் உலகத்தில் அன்புகூர்ந்தார்\nயோவான் 3:16";
+    let merged = merge_parallel_translation(&settings, primary, true, "Also hat Gott die Welt geliebt");
+    let lines: Vec<&str> = merged.lines().collect();
+    assert_eq!(lines.last(), Some(&"யோவான் 3:16"));
+    assert!(merged.contains("\u{200D}Also hat Gott die Welt geliebt"));
+    assert_eq!(strip_parallel_translation(&merged), primary);
+}

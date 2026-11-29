@@ -217,6 +217,37 @@ pub(super) fn version_bar(
                             render_catalog_window(ui, state, theme, &catalog, &mut is_open);
                             ui.ctx().data_mut(|d| d.insert_temp(picker_open_id, is_open));
                         }
+
+                        // Aradhanai: zweite Sprache auf derselben Folie (nur im Saal sichtbar).
+                        ui.add_space(8.0);
+                        let parallel = state.settings.bible_settings.parallel_version.clone();
+                        let selected_text = if parallel.is_empty() {
+                            "2. Sprache: aus".to_string()
+                        } else {
+                            format!("2. Sprache: {parallel}")
+                        };
+                        let mut choice = parallel.clone();
+                        egui::ComboBox::from_id_salt("bible_parallel_version")
+                            .selected_text(RichText::new(selected_text).size(11.0))
+                            .width(150.0)
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut choice, String::new(), "Aus");
+                                for (id, name) in &catalog {
+                                    if *id == current {
+                                        continue;
+                                    }
+                                    ui.selectable_value(&mut choice, id.clone(), format!("{id} – {name}"));
+                                }
+                            })
+                            .response
+                            .on_hover_text(
+                                "Zweite Übersetzung unter der Hauptbibel. Nur im Saal sichtbar, \
+                                 nicht auf Stageview und Livestream.",
+                            );
+                        if choice != parallel {
+                            state.settings.bible_settings.parallel_version = choice;
+                            state.bible.preview_key.clear();
+                        }
                     });
                 });
         });

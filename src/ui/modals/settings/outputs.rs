@@ -137,6 +137,18 @@ pub(super) fn outputs(
                                 draft.chroma_monitors.retain(|m| m != &monitor.name);
                             }
                         }
+                        let mut stage_info = draft.is_stage_info_monitor(&monitor.name);
+                        if ui
+                            .checkbox(&mut stage_info, "Uhr + nächste Zeile")
+                            .on_hover_text("Für den Stageview: Uhrzeit oben links, erste Zeile der nächsten Strophe unten rechts")
+                            .changed()
+                        {
+                            if stage_info {
+                                draft.stage_info_monitors.push(monitor.name.clone());
+                            } else {
+                                draft.stage_info_monitors.retain(|m| m != &monitor.name);
+                            }
+                        }
                         });
                     }
                 });

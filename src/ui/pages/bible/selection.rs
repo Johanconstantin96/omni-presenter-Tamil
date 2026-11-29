@@ -11,6 +11,51 @@ use egui_phosphor::regular::{FILE_PLUS, HEART, LIST_PLUS, PLAY, STACK};
 
 use super::helpers::current_book;
 
+/// Aradhanai: hängt die zweite Übersetzung (z. B. Deutsch unter Tamil) an eine Folie an.
+fn add_parallel(
+    state: &ControlPanelState,
+    book: usize,
+    chapter: usize,
+    start: usize,
+    end: usize,
+    content: String,
+    has_reference: bool,
+) -> String {
+    let settings = &state.settings.bible_settings;
+    let code = settings.parallel_version.trim();
+    if code.is_empty() || version_code(code) == version_code(&state.bible_version) {
+        return content;
+    }
+    let Some(second) = state.bible.library.get(code) else {
+        return content;
+    };
+    let Some(verses) = second
+        .chapter(book, chapter)
+        .and_then(|verses| verses.get(start.saturating_sub(1)..end.min(verses.len())))
+    else {
+        return content;
+    };
+    let verses: Vec<String> = verses.iter().filter(|v| !v.is_empty()).cloned().collect();
+    if verses.is_empty() {
+        return content;
+    }
+    let mut hidden_ref = settings.clone();
+    hidden_ref.reference_position = crate::core::bible::BibleReferencePosition::Hidden;
+    let (_, body) = crate::core::bible::format_bible_slide_with_numbered_ref(
+        &hidden_ref,
+        String::new(),
+        start,
+        &verses,
+        false,
+    );
+    let body: String = body
+        .lines()
+        .filter(|line| !line.starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    crate::core::bible::merge_parallel_translation(settings, &content, has_reference, &body)
+}
+
 pub fn selected_passage(state: &ControlPanelState) -> Option<BiblePassage> {
     let bible = state.bible.library.get(&state.bible_version)?;
     let book = current_book(state, &bible);
@@ -33,6 +78,9 @@ pub fn selected_passage(state: &ControlPanelState) -> Option<BiblePassage> {
         end,
         verses,
     );
+    let has_ref = state.settings.bible_settings.reference_position
+        != crate::core::bible::BibleReferencePosition::Hidden;
+    let content = add_parallel(state, book, state.bible_chapter, start, end, content, has_ref);
     Some(BiblePassage {
         reference,
         version: bible.id.clone(),
@@ -116,6 +164,9 @@ pub fn selection_passages(state: &ControlPanelState) -> Vec<BiblePassage> {
                 end,
                 verses,
             );
+            let has_ref = state.settings.bible_settings.reference_position
+                != crate::core::bible::BibleReferencePosition::Hidden;
+            let content = add_parallel(state, book, state.bible_chapter, start, end, content, has_ref);
             vec![BiblePassage {
                 reference,
                 version: bible.id.clone(),
@@ -203,6 +254,15 @@ pub fn selection_passages(state: &ControlPanelState) -> Vec<BiblePassage> {
                     std::slice::from_ref(&verse_body),
                     full_range_ref.is_some(),
                 );
+                let content = add_parallel(
+                    state,
+                    book,
+                    state.bible_chapter,
+                    verse,
+                    verse,
+                    content,
+                    !display_ref.is_empty(),
+                );
                 passages.push(BiblePassage {
                     reference: if display_ref.is_empty() { format_verse_number(verse, state.settings.bible_settings.verse_number_style) } else { display_ref },
                     version: bible.id.clone(),
@@ -282,6 +342,7 @@ fn chapter_slides(
                 (r, verses[verse - 1].clone())
             };
 
+            let display_ref_is_empty = display_ref.is_empty();
             let (_, content) = crate::core::bible::format_bible_slide_with_numbered_ref(
                 &state.settings.bible_settings,
                 display_ref,
@@ -289,6 +350,8 @@ fn chapter_slides(
                 std::slice::from_ref(&verse_body),
                 full_range_ref.is_some(),
             );
+            let has_ref = !display_ref_is_empty;
+            let content = add_parallel(state, book, chapter, verse, verse, content, has_ref);
             (verse, content)
         })
         .collect()
@@ -335,7 +398,7 @@ pub fn sync_preview(state: &mut ControlPanelState, deck: &mut SlideDeck, force: 
         state.settings.bible_settings.show_version,
         state.settings.bible_settings.range_number_only as u8,
         state.settings.bible_settings.reference_size as u8,
-    );
+    ) + "|" + state.settings.bible_settings.parallel_version.as_str();
     if !force && state.bible.preview_key == key {
         return;
     }

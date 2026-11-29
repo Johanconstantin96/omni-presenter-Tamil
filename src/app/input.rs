@@ -382,7 +382,7 @@ impl PresentationApp {
         }
     }
 
-    fn neighbour_playlist_index(&self, forward: bool) -> Option<usize> {
+    pub(super) fn neighbour_playlist_index(&self, forward: bool) -> Option<usize> {
         use crate::core::models::PlaylistItemKind;
         let playlist = &self.control_state.playlist;
         let current = self.control_state.selected_playlist_index?;

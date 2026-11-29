@@ -822,6 +822,56 @@ pub struct BibleSettings {
     pub one_verse_per_slide: bool,
     #[serde(default = "crate::core::bible_split::default_true")]
     pub range_number_only: bool,
+    /// Aradhanai: zweite Übersetzung, die unter der Hauptbibel auf derselben Folie steht
+    /// (leer = aus). Nur Ausgänge ohne Liedtext-Filter und ohne Green Key zeigen sie.
+    #[serde(default)]
+    pub parallel_version: String,
+}
+
+/// Aradhanai: Zeilen der zweiten Bibel-Übersetzung beginnen mit diesem unsichtbaren
+/// Zeichen, damit Stageview/Livestream sie wieder herausfiltern können.
+pub const PARALLEL_MARK: char = '\u{200D}';
+
+/// Entfernt die zweite Übersetzung (für Stageview/Livestream).
+pub fn strip_parallel_translation(text: &str) -> String {
+    if !text.contains(PARALLEL_MARK) {
+        return text.to_string();
+    }
+    text.lines()
+        .filter(|line| !line.starts_with(PARALLEL_MARK))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Fügt die zweite Übersetzung in eine fertige Bibel-Folie ein: nach dem Haupttext,
+/// aber vor einer Stellenangabe, die unten steht.
+pub fn merge_parallel_translation(
+    settings: &BibleSettings,
+    primary_content: &str,
+    has_reference: bool,
+    secondary_body: &str,
+) -> String {
+    let secondary_body = secondary_body.trim();
+    if secondary_body.is_empty() {
+        return primary_content.to_string();
+    }
+    let mut block = String::new();
+    block.push(PARALLEL_MARK);
+    for line in secondary_body.lines() {
+        block.push('\n');
+        block.push(PARALLEL_MARK);
+        block.push_str(line);
+    }
+    let ref_at_bottom = has_reference
+        && matches!(
+            settings.reference_position,
+            BibleReferencePosition::Bottom | BibleReferencePosition::BelowVerse
+        );
+    if ref_at_bottom && let Some(split) = primary_content.trim_end().rfind('\n') {
+        let (head, reference) = primary_content.trim_end().split_at(split);
+        return format!("{head}\n{block}{reference}");
+    }
+    format!("{}\n{block}", primary_content.trim_end())
 }
 
 impl Default for BibleSettings {
@@ -851,6 +901,7 @@ impl Default for BibleSettings {
             split_ellipsis: true,
             one_verse_per_slide: false,
             range_number_only: true,
+            parallel_version: String::new(),
         }
     }
 }

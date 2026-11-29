@@ -645,6 +645,9 @@ pub struct AppSettings {
     /// Bildschirme mit Green Key für OBS (Livestream): grüner Hintergrund,
     /// weiße Schrift mit Kontur unten im Bild, ohne Designs.
     pub chroma_monitors: Vec<String>,
+    /// Aradhanai: Ausgänge mit Uhr (oben links) und nächster Zeile (unten rechts), z. B. Stageview.
+    #[serde(default)]
+    pub stage_info_monitors: Vec<String>,
     /// Aradhanai: Version der einmaligen Einstellungs-Umstellungen (Feld-Default 0
     /// für ältere Datenbanken).
     #[serde(default)]
@@ -702,6 +705,7 @@ impl Default for AppSettings {
             logo_path: String::new(),
             logo_visible: false,
             chroma_monitors: Vec::new(),
+            stage_info_monitors: Vec::new(),
             aradhanai_settings_version: 3,
             physical_background: PhysicalBackground::default(),
             monitor_backgrounds: std::collections::HashMap::new(),
@@ -988,6 +992,10 @@ impl AppSettings {
         } else {
             &mut self.services[0]
         }
+    }
+
+    pub fn is_stage_info_monitor(&self, monitor_name: &str) -> bool {
+        !monitor_name.is_empty() && self.stage_info_monitors.iter().any(|m| m == monitor_name)
     }
 
     pub fn is_chroma_monitor(&self, monitor_name: &str) -> bool {

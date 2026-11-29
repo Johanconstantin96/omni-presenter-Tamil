@@ -38,6 +38,14 @@ pub struct PresentationContent<'a> {
     pub is_song: bool,
     /// Logo oben rechts (Pfad), wenn eingeblendet.
     pub logo: Option<&'a str>,
+    /// Aradhanai-Stageview: Uhrzeit oben links und Vorschau unten rechts.
+    pub stage_info: Option<StageInfo>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct StageInfo {
+    pub clock: String,
+    pub next_line: Option<String>,
 }
 
 impl PresentationView {
@@ -66,6 +74,7 @@ impl PresentationView {
             slide_index: _,
             is_song: _,
             logo,
+            stage_info,
         } = content;
         let viewport_id = viewport_id(target_monitor.map(|m| m.name.as_str()).unwrap_or("default"));
         let monitor_bg = target_monitor
@@ -294,6 +303,10 @@ impl PresentationView {
                         && let Some(path) = logo {
                             paint_logo(ui.painter(), output_rect, path);
                         }
+                    if (active || opacity > 0.0)
+                        && let Some(info) = &stage_info {
+                            paint_stage_info(ui.painter(), output_rect, info);
+                        }
                 });
         });
     }
@@ -327,6 +340,44 @@ fn paint_design_background(
 }
 
 /// Logo oben rechts: 16 % der Bildhöhe, 3 % Abstand zum Rand.
+/// Uhr oben links, nächste Zeile unten rechts – klein, aber aus der Entfernung lesbar.
+pub fn paint_stage_info(painter: &egui::Painter, rect: egui::Rect, info: &StageInfo) {
+    let margin = rect.height() * 0.03;
+    let size = (rect.height() * 0.05).max(14.0);
+    let pill = |pos: egui::Pos2, align: egui::Align2, text: &str, color: Color32, size: f32| {
+        let galley = painter.layout_no_wrap(
+            text.to_owned(),
+            egui::FontId::new(size, egui::FontFamily::Proportional),
+            color,
+        );
+        let text_rect = align.anchor_size(pos, galley.size());
+        let bg = text_rect.expand2(egui::vec2(size * 0.4, size * 0.2));
+        painter.rect_filled(bg, size * 0.3, Color32::from_black_alpha(170));
+        painter.galley(text_rect.min, galley, color);
+    };
+    pill(
+        egui::pos2(rect.left() + margin, rect.top() + margin),
+        egui::Align2::LEFT_TOP,
+        &info.clock,
+        Color32::WHITE,
+        size,
+    );
+    if let Some(next) = info.next_line.as_deref().filter(|n| !n.trim().is_empty()) {
+        let max_chars = 48;
+        let mut text: String = next.chars().take(max_chars).collect();
+        if next.chars().count() > max_chars {
+            text.push('…');
+        }
+        pill(
+            egui::pos2(rect.right() - margin, rect.bottom() - margin),
+            egui::Align2::RIGHT_BOTTOM,
+            &format!("▶ {text}"),
+            Color32::from_rgb(253, 224, 71),
+            size * 0.85,
+        );
+    }
+}
+
 pub fn paint_logo(painter: &egui::Painter, rect: egui::Rect, path: &str) {
     let Some(tex) = crate::render::theme::get_or_load_texture(painter.ctx(), path) else {
         painter.ctx().request_repaint_after(std::time::Duration::from_millis(100));

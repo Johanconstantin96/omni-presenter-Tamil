@@ -171,6 +171,11 @@ impl PresentationApp {
         let live_index = out_deck.live_index();
         let wallpaper_designs = out_deck.designs.clone();
         let logo_path = if settings.logo_visible { settings.resolved_logo_path() } else { None };
+        let next_slide_raw = out_deck.live_slides().get(live_index + 1).cloned();
+        let next_playlist_title = self
+            .neighbour_playlist_index(true)
+            .and_then(|i| self.control_state.playlist.get(i))
+            .map(|item| item.title.clone());
         for target_monitor in &targets {
             let monitor_bg = settings.wallpaper_for_monitor(&target_monitor.name);
             let wallpaper_design = match monitor_bg {
@@ -193,9 +198,28 @@ impl PresentationApp {
                     &clean_text,
                     settings.lyric_filter_for_monitor(&target_monitor.name),
                 )
+            } else if chroma
+                || settings.lyric_filter_for_monitor(&target_monitor.name)
+                    != crate::core::lyric_filter::LyricFilter::All
+            {
+                // Aradhanai: zweite Bibel-Übersetzung nur im Saal (Ausgang ohne Filter).
+                crate::core::bible::strip_parallel_translation(&clean_text)
             } else {
                 clean_text.to_string()
             };
+            let stage_info = settings.is_stage_info_monitor(&target_monitor.name).then(|| {
+                ctx.request_repaint_after(std::time::Duration::from_secs(1));
+                crate::ui::presentation::StageInfo {
+                    clock: chrono::Local::now().format("%H:%M").to_string(),
+                    next_line: next_line_for_stage(
+                        next_slide_raw.as_deref(),
+                        is_song,
+                        &settings,
+                        &target_monitor.name,
+                        next_playlist_title.as_deref(),
+                    ),
+                }
+            });
             PresentationView::show(
                 ctx,
                 PresentationContent {
@@ -216,6 +240,7 @@ impl PresentationApp {
                     artist: &live_artist,
                     slide_index: live_index,
                     is_song,
+                    stage_info,
                     logo: logo_path.as_deref().filter(|_| {
                         !settings.output_paused(
                             &crate::core::preferences::AppSettings::monitor_output_key(&target_monitor.name),
@@ -395,4 +420,31 @@ impl PresentationApp {
 
         ctx.request_repaint_after(std::time::Duration::from_millis(30));
     }
+}
+
+/// Erste Zeile der nächsten Folie (gefiltert wie der Ausgang selbst). Am Liedende: das nächste
+/// Lied im Ablaufplan.
+pub(super) fn next_line_for_stage(
+    next_slide: Option<&str>,
+    is_song: bool,
+    settings: &crate::core::preferences::AppSettings,
+    monitor_name: &str,
+    next_playlist_title: Option<&str>,
+) -> Option<String> {
+    if let Some(next) = next_slide {
+        let clean = crate::core::slides::strip_comments(next).to_string();
+        let text = if is_song {
+            crate::core::lyric_filter::apply(&clean, settings.lyric_filter_for_monitor(monitor_name))
+        } else {
+            crate::core::bible::strip_parallel_translation(&clean)
+        };
+        if let Some(line) = text
+            .lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("//") && !l.chars().all(|c| c == '\u{200D}'))
+        {
+            return Some(line.trim_start_matches('*').trim_end_matches('*').to_string());
+        }
+    }
+    next_playlist_title.map(|title| format!("Nächstes: {title}"))
 }
