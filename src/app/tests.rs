@@ -267,6 +267,7 @@ fn test_execute_command_previous_slide_navigates_back() {
 
     // Setup dummy song slides
     app.slide_deck = SlideDeck::new("Strophe 1\n\nStrophe 2\n\nStrophe 3");
+    app.is_presentation_open = true;
     assert_eq!(app.slide_deck.current_index(), 0);
 
     // Advance to slide 1
@@ -284,6 +285,63 @@ fn test_execute_command_previous_slide_navigates_back() {
     // Go back to slide 0
     app.execute_command(&ctx, Command::PreviousSlide);
     assert_eq!(app.slide_deck.current_index(), 0);
+
+    // Aradhanai: am Ende bleibt die Präsentation offen (kein Ablaufplan → nichts passiert).
+    app.execute_command(&ctx, Command::LastSlide);
+    app.execute_command(&ctx, Command::NextSlide);
+    assert!(app.is_presentation_open);
+    assert_eq!(app.slide_deck.current_index(), 2);
+}
+
+#[test]
+fn arrow_at_song_end_jumps_to_next_playlist_song() {
+    use crate::core::commands::Command;
+    use crate::core::models::{PlaylistItem, PlaylistItemKind, Song};
+    let mut app = PresentationApp::with_db(AppDb::open_in_memory().unwrap());
+    let ctx = egui::Context::default();
+    let song = |title: &str, text: &str| Song {
+        id: None,
+        title: title.into(),
+        artist: String::new(),
+        text: text.into(),
+        tags: String::new(),
+        folder: String::new(),
+    };
+    app.slide_deck.library_mut().push(song("Lied A", "A1\n\nA2"));
+    app.slide_deck.library_mut().push(song("Lied B", "B1\n\nB2"));
+    let item = |id: &str, title: &str, kind: PlaylistItemKind| PlaylistItem {
+        id: id.into(),
+        title: title.into(),
+        subtitle: String::new(),
+        kind,
+        played: false,
+        content: String::new(),
+    };
+    app.control_state.playlist = vec![
+        item("1", "Lied A", PlaylistItemKind::Song),
+        item("2", "Trenner", PlaylistItemKind::Separator),
+        item("3", "Lied B", PlaylistItemKind::Song),
+    ];
+    let mut presenting = true;
+    crate::ui::containers::playlist::activate_item(
+        &mut app.control_state,
+        &mut app.slide_deck,
+        &mut presenting,
+        0,
+        true,
+    );
+    app.is_presentation_open = presenting;
+    let last = app.slide_deck.live_slides().len() - 1;
+    for _ in 0..last {
+        app.execute_command(&ctx, Command::NextSlide);
+    }
+    app.execute_command(&ctx, Command::NextSlide);
+    assert_eq!(app.control_state.selected_playlist_index, Some(2));
+    assert_eq!(app.slide_deck.live_title(), "Lied B");
+    assert_eq!(app.slide_deck.live_index(), 0);
+    app.execute_command(&ctx, Command::PreviousSlide);
+    assert_eq!(app.slide_deck.live_title(), "Lied A");
+    assert_eq!(app.control_state.selected_playlist_index, Some(0));
 }
 
 #[test]

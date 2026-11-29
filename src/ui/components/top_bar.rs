@@ -7,7 +7,7 @@ use crate::ui::components::{
 use crate::ui::theme::AppTheme;
 use eframe::egui::{self, Color32, Margin, Stroke};
 use egui_phosphor::regular::{
-    ARROWS_CLOCKWISE, CARET_DOWN, EYE, MONITOR, PENCIL_SIMPLE, PLAY, PLUS,
+    ARROWS_CLOCKWISE, CARET_DOWN, EYE, EYE_SLASH, MONITOR, PENCIL_SIMPLE, PLAY, PLUS,
     PUSH_PIN, TRASH, USER,
 };
 
@@ -317,7 +317,26 @@ pub fn render_top_bar(
                         slide_deck.project_preview_slide(index);
                         state.apply_theme_to_live();
                     }
+                    // Aradhanai: Live startet immer „schwarz mit Logo“. Der Text erscheint
+                    // erst, wenn eine Strophe angeklickt wird.
+                    slide_deck.hide_content();
                     *is_presentation_open = true;
+                }
+            }
+
+            // Aradhanai: Knopf „Text ausblenden/einblenden“ direkt neben „Live“.
+            if *is_presentation_open {
+                let hidden = slide_deck.is_content_hidden();
+                let (icon, text, fg, bg) = if hidden {
+                    (EYE, language.text("control-show"), tokens.status_warning_fg, tokens.status_warning_bg)
+                } else {
+                    (EYE_SLASH, language.text("control-hide"), tokens.text_secondary, tokens.bg_pill)
+                };
+                let hide_response = pill(ui, Some(icon), None, text, fg, bg)
+                    .on_hover_text("B")
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                if hide_response.clicked() {
+                    slide_deck.toggle_hide_content();
                 }
             }
 

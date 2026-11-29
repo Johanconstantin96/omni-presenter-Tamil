@@ -163,20 +163,7 @@ impl PresentationApp {
                 self.control_state.bible.search_focus = self.control_state.bible.show_search;
             }
             Command::NextSlide => {
-                if !self.slide_deck.next_slide() && self.is_presentation_open {
-                    self.is_presentation_open = false;
-                    if let Some(media) = &mut self.control_state.active_player_media {
-                        if media.is_projecting {
-                            media.is_projecting = false;
-                            if media.is_playing {
-                                media.is_playing = false;
-                                media.video_paused_at = Some(media.video_position());
-                                crate::services::video::stop(ctx, &media.path);
-                            }
-                        }
-                    }
-                    self.control_state.audio_player.pause();
-                }
+                self.step_slide_or_playlist(true);
                 crate::services::media::sync_live_media_playback(
                     &mut self.control_state,
                     &self.slide_deck,
@@ -184,7 +171,7 @@ impl PresentationApp {
                 );
             }
             Command::PreviousSlide => {
-                self.slide_deck.prev_slide();
+                self.step_slide_or_playlist(false);
                 crate::services::media::sync_live_media_playback(
                     &mut self.control_state,
                     &self.slide_deck,
@@ -221,6 +208,8 @@ impl PresentationApp {
                 if self.is_presentation_open {
                     self.slide_deck.project_preview();
                     self.control_state.apply_theme_to_live();
+                    // Aradhanai: Live startet immer ausgeblendet (Hintergrund + Logo).
+                    self.slide_deck.hide_content();
                     if let Some(media) = &mut self.control_state.active_player_media {
                         if media.kind == crate::core::state::PlayerMediaKind::Video
                             && self.slide_deck.live_media.as_ref().map(|m| &m.path) == Some(&media.path)
@@ -322,6 +311,86 @@ impl PresentationApp {
             Command::CutLayer => self.design_editor.cut_selected(Some(ctx)),
             command if command.is_design_edit() => self.design_editor.execute_edit(command),
             _ => {}
+        }
+    }
+}
+
+impl PresentationApp {
+    /// Aradhanai: Pfeiltasten blättern durch die Strophen. Am Ende (bzw. Anfang) eines Liedes
+    /// geht es automatisch zum nächsten (bzw. vorherigen) Eintrag im Ablaufplan.
+    pub(crate) fn step_slide_or_playlist(&mut self, forward: bool) {
+        let deck = &mut self.slide_deck;
+        if self.is_presentation_open {
+            // Live: Vorschau zeigt schon ein anderes Lied → das geht beim Weiterblättern am Ende live.
+            if forward {
+                if deck.next_slide() {
+                    return;
+                }
+                if !deck.is_previewing_live_song() && deck.total_slides() > 0 {
+                    deck.project_preview_slide(0);
+                    self.control_state.apply_theme_to_live();
+                    return;
+                }
+            } else {
+                let at_start = deck.live_slides().is_empty() || deck.live_index() == 0;
+                if !at_start || deck.live_design.as_ref().is_some_and(|s| s.active_slide_index > 0) {
+                    deck.prev_slide();
+                    return;
+                }
+            }
+        } else {
+            // Live aus: nur die Vorschau bewegen.
+            let index = deck.preview_slide_index();
+            let total = deck.total_slides();
+            if forward && index + 1 < total {
+                deck.select_preview_slide(index + 1);
+                return;
+            }
+            if !forward && index > 0 {
+                deck.select_preview_slide(index - 1);
+                return;
+            }
+        }
+
+        let Some(next) = self.neighbour_playlist_index(forward) else {
+            return;
+        };
+        let mut presenting = self.is_presentation_open;
+        crate::ui::containers::playlist::activate_item(
+            &mut self.control_state,
+            &mut self.slide_deck,
+            &mut presenting,
+            next,
+            false,
+        );
+        self.is_presentation_open = presenting;
+        if let Some(item) = self.control_state.playlist.get(next) {
+            let id = item.id.clone();
+            self.control_state.playlist_selection.clear();
+            let order: Vec<String> = self.control_state.playlist.iter().map(|i| i.id.clone()).collect();
+            self.control_state.playlist_selection.click(id, &order, false, false);
+        }
+        let total = self.slide_deck.total_slides();
+        let target = if forward { 0 } else { total.saturating_sub(1) };
+        if self.is_presentation_open {
+            if total > 0 {
+                self.slide_deck.project_preview_slide(target);
+                self.control_state.apply_theme_to_live();
+            }
+        } else {
+            self.slide_deck.select_preview_slide(target);
+        }
+    }
+
+    fn neighbour_playlist_index(&self, forward: bool) -> Option<usize> {
+        use crate::core::models::PlaylistItemKind;
+        let playlist = &self.control_state.playlist;
+        let current = self.control_state.selected_playlist_index?;
+        let is_usable = |i: &usize| playlist.get(*i).is_some_and(|item| item.kind != PlaylistItemKind::Separator);
+        if forward {
+            (current + 1..playlist.len()).find(is_usable)
+        } else {
+            (0..current).rev().find(is_usable)
         }
     }
 }
