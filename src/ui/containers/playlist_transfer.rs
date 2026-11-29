@@ -48,3 +48,38 @@ pub fn handle_playlist_export_action(
         state.notify(lang.text("workspace-playlist-export-started"));
     }
 }
+
+/// Aradhanai: Ablaufplan immer komplett speichern – Lieder, Texte, Designs, Hintergrundbilder,
+/// Schriften und Mediendateien landen in einer Datei, die am Church-PC einfach geöffnet wird.
+pub fn save_agenda(state: &mut ControlPanelState, db: Option<&AppDb>, ctx: &egui::Context) {
+    if state.playlist.is_empty() {
+        state.notify("Der Ablaufplan ist leer.");
+        return;
+    }
+    let Some(db) = db else {
+        return;
+    };
+    let name = if state.settings.service().name.trim().is_empty() {
+        "Ablaufplan".to_string()
+    } else {
+        state.settings.service().name.clone()
+    };
+    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let items = state.playlist.clone();
+    let db_clone = db.clone();
+    let ctx = ctx.clone();
+    crate::services::tasks::BackgroundTask::spawn_with_repaint(&ctx, move || {
+        let Some(path) = rfd::FileDialog::new()
+            .set_title("Ablaufplan speichern")
+            .set_file_name(format!("{name} {date}.opplaylist"))
+            .add_filter("Ablaufplan (*.opplaylist)", &["opplaylist"])
+            .save_file()
+        else {
+            return Ok(());
+        };
+        let bytes = crate::services::transfer::items::export_playlist(&name, &items, &db_clone, true)?;
+        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+        Ok(())
+    });
+    state.notify("Ablaufplan wird gespeichert …");
+}

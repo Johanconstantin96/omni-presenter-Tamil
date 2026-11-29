@@ -39,6 +39,7 @@ pub fn render_editor_modal(
     if state.song_editor.theme.is_none() {
         state.song_editor.theme = Some(crate::services::media::preview_theme(state, slide_deck));
         state.song_editor.theme_dirty = false;
+        state.song_editor.original_title = state.song_editor.title.clone();
         state.song_editor.selected_slide = None;
         state.song_editor.history.clear();
         state.song_editor.future.clear();
@@ -116,16 +117,41 @@ pub fn render_editor_modal(
 
             let body_top = toolbar_rect.max.y + 14.0;
             let body_rect = egui::Rect::from_min_max(egui::pos2(inner.min.x, body_top), inner.max);
-            let sidebar_w = (body_rect.width() * 0.28).clamp(SIDEBAR_MIN, SIDEBAR_MAX);
+            // Aradhanai: linkes Feld per Ziehen an der Trennlinie skalierbar (Breite wird gespeichert).
+            let max_w = (body_rect.width() - 260.0).max(SIDEBAR_MIN);
+            let stored_w = state.settings.editor_sidebar_width;
+            let sidebar_w = if stored_w > 0.0 {
+                stored_w.clamp(SIDEBAR_MIN, max_w)
+            } else {
+                (body_rect.width() * 0.28).clamp(SIDEBAR_MIN, SIDEBAR_MAX)
+            };
             let sidebar_rect =
                 egui::Rect::from_min_size(body_rect.min, Vec2::new(sidebar_w, body_rect.height()));
             let divider_x = sidebar_rect.max.x + 10.0;
+            let handle_rect = egui::Rect::from_min_max(
+                egui::pos2(divider_x - 5.0, body_rect.min.y),
+                egui::pos2(divider_x + 5.0, body_rect.max.y),
+            );
+            let handle = ui
+                .interact(handle_rect, egui::Id::unique("editor_sidebar_resize"), egui::Sense::drag())
+                .on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+            if handle.dragged() {
+                let delta = handle.drag_delta().x;
+                state.settings.editor_sidebar_width = (sidebar_w + delta).clamp(SIDEBAR_MIN, max_w);
+            }
+            if handle.double_clicked() {
+                state.settings.editor_sidebar_width = 0.0;
+            }
+            let active = handle.hovered() || handle.dragged();
             ui.painter().line_segment(
                 [
                     egui::pos2(divider_x, body_rect.min.y),
                     egui::pos2(divider_x, body_rect.max.y),
                 ],
-                Stroke::new(1.0, tokens.border_subtle),
+                Stroke::new(
+                    if active { 3.0 } else { 1.0 },
+                    if active { tokens.accent } else { tokens.border_subtle },
+                ),
             );
             let grid_rect = egui::Rect::from_min_max(
                 egui::pos2(divider_x + 12.0, body_rect.min.y),

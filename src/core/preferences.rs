@@ -648,6 +648,9 @@ pub struct AppSettings {
     /// Aradhanai: Ausgänge mit Uhr (oben links) und nächster Zeile (unten rechts), z. B. Stageview.
     #[serde(default)]
     pub stage_info_monitors: Vec<String>,
+    /// Aradhanai: Breite des linken Felds im Lied-Editor (0 = automatisch).
+    #[serde(default)]
+    pub editor_sidebar_width: f32,
     /// Aradhanai: Version der einmaligen Einstellungs-Umstellungen (Feld-Default 0
     /// für ältere Datenbanken).
     #[serde(default)]
@@ -706,6 +709,7 @@ impl Default for AppSettings {
             logo_visible: false,
             chroma_monitors: Vec::new(),
             stage_info_monitors: Vec::new(),
+            editor_sidebar_width: 0.0,
             aradhanai_settings_version: 3,
             physical_background: PhysicalBackground::default(),
             monitor_backgrounds: std::collections::HashMap::new(),

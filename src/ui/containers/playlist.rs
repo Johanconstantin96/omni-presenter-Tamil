@@ -14,7 +14,7 @@ use crate::ui::AppTheme;
 use eframe::egui::{self, RichText, Vec2};
 use egui_phosphor::regular::{
     ARROW_DOWN, ARROW_UP, ARROWS_DOWN_UP, BOOK_OPEN, CHECK_CIRCLE, CIRCLE, CLOCK, COPY_SIMPLE,
-    DOTS_THREE_CIRCLE, EXPORT, EYE, FILE_TEXT, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
+    DOTS_THREE_CIRCLE, EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
     VIDEO,
 };
 
@@ -34,7 +34,7 @@ pub fn render_playlist_column(
     ui.add_space(2.0);
 
     // Botões embaixo da barra de título (centralizados)
-    centered_horizontal(ui, "playlist_toolbar", 136.0, |ui| {
+    centered_horizontal(ui, "playlist_toolbar", 196.0, |ui| {
         if toolbar_icon_button(ui, PLAY, language.text("workspace-play-selected-item"), &theme).clicked() {
             activate_selected_playlist_items(state, slide_deck, is_presentation_open, true);
         }
@@ -67,6 +67,19 @@ pub fn render_playlist_column(
                     state.playlist.remove(idx);
                     state.selected_playlist_index = None;
                 }
+        }
+        // Aradhanai: Ablaufplan als Agenda-Datei speichern/öffnen (mit Liedern, Designs,
+        // Hintergründen, Schriften und Medien).
+        if toolbar_icon_button(ui, FLOPPY_DISK, "Ablaufplan speichern (Agenda)", &theme).clicked() {
+            super::playlist_transfer::save_agenda(state, db, ui.ctx());
+        }
+        if toolbar_icon_button(ui, FOLDER_OPEN, "Ablaufplan öffnen (Agenda)", &theme).clicked()
+            && let Some(path) = rfd::FileDialog::new()
+                .set_title("Ablaufplan öffnen")
+                .add_filter("Ablaufplan (*.opplaylist)", &["opplaylist"])
+                .pick_file()
+        {
+            state.pending_file_imports.push(path);
         }
         let options_btn = toolbar_icon_button(ui, DOTS_THREE_CIRCLE, crate::ui::i18n::text(ui, "workspace-playlist-options"), &theme);
         egui::Popup::menu(&options_btn).show(|ui| {

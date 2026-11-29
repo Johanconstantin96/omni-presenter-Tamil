@@ -24,7 +24,7 @@ pub(super) fn toolbar(
         language.text("library-title"),
         &theme,
     );
-    centered_horizontal(ui, "selection_toolbar", 196.0, |ui| {
+    centered_horizontal(ui, "selection_toolbar", 160.0, |ui| {
         let kind = LibraryKind::from_tab(state.selected_tab);
         if toolbar_icon_button(ui, PLUS_CIRCLE, language.text(kind.create_label()), &theme)
             .clicked()
@@ -33,15 +33,6 @@ pub(super) fn toolbar(
                 state.active_sidebar_page = SidebarPage::Design;
             } else {
                 actions::create(kind, None, state, db);
-            }
-        }
-        if toolbar_icon_button(ui, MAGNIFYING_GLASS, language.text("common-search"), &theme)
-            .clicked()
-        {
-            state.show_search = !state.show_search;
-            state.search_focus = state.show_search;
-            if !state.show_search {
-                state.search_query.clear();
             }
         }
         let is_media = state.selected_tab == 1;
@@ -278,7 +269,8 @@ pub(super) fn toolbar(
         }
         state.selected_tab = tab;
     }
-    if state.show_search || !state.search_query.is_empty() {
+    // Aradhanai: Suchfeld ist immer sichtbar (kein Lupen-Knopf mehr).
+    {
         ui.add_space(5.0);
         let btn_size = egui::vec2(26.0, 26.0);
         let spacing = 6.0;
@@ -327,16 +319,15 @@ pub(super) fn toolbar(
             }
             if edit_res.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 state.search_query.clear();
-                state.show_search = false;
             }
 
-            if theme
-                .icon_button(ui, X, language.text("common-close"), false, btn_size)
-                .clicked()
+            if !state.search_query.is_empty()
+                && theme
+                    .icon_button(ui, X, "Suche leeren", false, btn_size)
+                    .clicked()
             {
                 state.search_query.clear();
-                state.show_search = false;
-                state.search_focus = false;
+                state.search_focus = true;
             }
         });
         ui.add_space(6.0);

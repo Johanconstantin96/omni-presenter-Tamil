@@ -203,3 +203,32 @@ fn test_font_installed_and_custom_loader() {
     let res = crate::core::models::fonts::load_custom_font_data(invalid_bytes);
     assert!(res.is_err());
 }
+
+#[test]
+fn agenda_import_updates_existing_song_instead_of_duplicating() {
+    let home = AppDb::open_in_memory().unwrap();
+    home.add_song_full("Lied A", "", "Neuer Text", "Tamil", "").unwrap();
+    let items = vec![PlaylistItem {
+        id: "1".into(),
+        title: "Lied A".into(),
+        subtitle: String::new(),
+        kind: PlaylistItemKind::Song,
+        played: false,
+        content: String::new(),
+    }];
+    let bytes = export_playlist("Gottesdienst", &items, &home, true).unwrap();
+
+    let church = AppDb::open_in_memory().unwrap();
+    church.add_song_full("Lied A", "", "Alter Text", "Tamil", "").unwrap();
+    let mut state = ControlPanelState::default();
+    import_package_from_bytes(&bytes, "Gottesdienst.opplaylist", &church, &mut state).unwrap();
+    let songs: Vec<_> = church
+        .get_all_songs()
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.title == "Lied A")
+        .collect();
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0].text, "Neuer Text");
+    assert_eq!(state.playlist.len(), 1);
+}

@@ -74,6 +74,12 @@ pub struct PlaylistPackage {
     pub has_media: bool,
     #[serde(default)]
     pub media_files: HashMap<String, String>,
+    /// Aradhanai: Hintergrundbilder der Designs (Zip-Eintrag → Dateiname).
+    #[serde(default)]
+    pub asset_files: HashMap<String, String>,
+    /// Aradhanai: mitgelieferte Schriftdateien (Zip-Einträge).
+    #[serde(default)]
+    pub font_files: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -229,6 +235,46 @@ pub fn export_playlist(
         }
     }
 
+    // Aradhanai: Hintergrundbilder und Schriften der Designs mitnehmen, damit die Agenda
+    // auf einem anderen PC genauso aussieht.
+    let mut asset_files = HashMap::new();
+    let mut asset_payloads: Vec<(String, PathBuf)> = Vec::new();
+    let mut font_payloads: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut seen_fonts = std::collections::HashSet::new();
+    for theme in &all_themes {
+        let image = theme.bg_image_path.trim();
+        if !image.is_empty() {
+            let resolved = crate::core::preferences::resolve_app_relative_path(image).to_string();
+            let path = PathBuf::from(&resolved);
+            if path.is_file()
+                && let Some(file_name) = path.file_name().map(|n| n.to_string_lossy().to_string())
+            {
+                let entry = format!("assets/{file_name}");
+                if !asset_files.contains_key(&entry) {
+                    asset_files.insert(entry.clone(), file_name);
+                    asset_payloads.push((entry, path));
+                }
+            }
+        }
+        let family = theme.font_family.trim().to_string();
+        let generic = ["", "Montserrat", "Inter", "Roboto", "Proportional", "Monospace", "Serif", "sans-serif"];
+        if generic.iter().any(|g| g.eq_ignore_ascii_case(&family))
+            || !crate::core::models::fonts::is_font_installed(&family)
+        {
+            continue;
+        }
+        for weight in [theme.font_weight, 400, 700] {
+            if !seen_fonts.insert((family.clone(), weight)) {
+                continue;
+            }
+            let bytes = crate::core::models::fonts::presentation_font_bytes(&family, weight, false);
+            if !bytes.is_empty() {
+                let entry = format!("fonts/{}-{weight}.ttf", sanitize_filename(&family));
+                font_payloads.push((entry, bytes));
+            }
+        }
+    }
+
     let package = PlaylistPackage {
         format: "omni-presenter-playlist".into(),
         version: 1,
@@ -240,6 +286,8 @@ pub fn export_playlist(
         themes: all_themes.into_iter().map(Into::into).collect(),
         has_media: include_media && !media_payloads.is_empty(),
         media_files,
+        asset_files,
+        font_files: font_payloads.iter().map(|(entry, _)| entry.clone()).collect(),
     };
 
     // Always use a clean ZIP for playlist packages to ensure uniform handling
@@ -250,6 +298,17 @@ pub fn export_playlist(
         let manifest = serde_json::to_vec_pretty(&package).map_err(|e| e.to_string())?;
         zip.start_file("playlist.json", options).map_err(|e| e.to_string())?;
         zip.write_all(&manifest).map_err(|e| e.to_string())?;
+
+        for (entry_name, source_path) in asset_payloads {
+            if let Ok(mut f) = File::open(&source_path) {
+                zip.start_file(entry_name, options).map_err(|e| e.to_string())?;
+                let _ = std::io::copy(&mut f, &mut zip);
+            }
+        }
+        for (entry_name, bytes) in &font_payloads {
+            zip.start_file(entry_name.as_str(), options).map_err(|e| e.to_string())?;
+            zip.write_all(bytes).map_err(|e| e.to_string())?;
+        }
 
         for (entry_name, source_path) in media_payloads {
             if let Ok(mut f) = File::open(&source_path) {
@@ -433,9 +492,57 @@ fn import_playlist_package(
     db: &AppDb,
     state: &mut ControlPanelState,
 ) -> Result<ImportOutcome, String> {
-    // 1. Import referenced songs
+    // 1. Import referenced songs (Aradhanai: vorhandene Lieder gleichen Titels aktualisieren
+    // statt doppelt anzulegen)
+    let existing_songs = db.get_all_songs().unwrap_or_default();
     for song in &package.songs {
-        let _ = db.add_song_full(&song.title, &song.artist, &song.text, &song.folder, &song.tags);
+        if let Some(id) = existing_songs
+            .iter()
+            .find(|s| s.title == song.title)
+            .and_then(|s| s.id)
+        {
+            let _ = db.update_song_full(id, &song.title, &song.artist, &song.text, &song.folder, &song.tags);
+        } else {
+            let _ = db.add_song_full(&song.title, &song.artist, &song.text, &song.folder, &song.tags);
+        }
+    }
+
+    // Aradhanai: Schriften und Hintergrundbilder auspacken.
+    let mut asset_map: HashMap<String, String> = HashMap::new();
+    if let Some(archive) = archive.as_mut() {
+        if let Ok(font_dir) = db.fonts_directory() {
+            let _ = std::fs::create_dir_all(&font_dir);
+            for entry_name in &package.font_files {
+                if let Ok(mut entry) = archive.by_name(entry_name) {
+                    let mut bytes = Vec::new();
+                    if entry.read_to_end(&mut bytes).is_ok() {
+                        let file_name = entry_name.rsplit('/').next().unwrap_or("font.ttf");
+                        let dest = font_dir.join(file_name);
+                        if !dest.exists() {
+                            let _ = std::fs::write(&dest, &bytes);
+                        }
+                        let _ = crate::core::models::fonts::load_custom_font_data(&bytes);
+                    }
+                }
+            }
+        }
+        let base = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+            .unwrap_or_else(|| PathBuf::from("."));
+        let asset_dir = base.join("Hintergruende");
+        let _ = std::fs::create_dir_all(&asset_dir);
+        for (entry_name, file_name) in &package.asset_files {
+            if let Ok(mut entry) = archive.by_name(entry_name) {
+                let dest = asset_dir.join(file_name);
+                if !dest.exists()
+                    && let Ok(mut out) = File::create(&dest)
+                {
+                    let _ = std::io::copy(&mut entry, &mut out);
+                }
+                asset_map.insert(file_name.clone(), format!("Hintergruende/{file_name}"));
+            }
+        }
     }
 
     // 2. Import referenced texts
@@ -451,7 +558,14 @@ fn import_playlist_package(
     // 4. Import referenced themes and check fonts
     let mut missing_fonts = Vec::new();
     for theme_record in &package.themes {
-        let theme: PresentationTheme = theme_record.clone().into();
+        let mut theme: PresentationTheme = theme_record.clone().into();
+        if let Some(file_name) = std::path::Path::new(&theme.bg_image_path)
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            && let Some(local) = asset_map.get(&file_name)
+        {
+            theme.bg_image_path = local.clone();
+        }
         if !crate::core::models::fonts::is_font_installed(&theme.font_family) {
             missing_fonts.push(theme.font_family.clone());
         }
