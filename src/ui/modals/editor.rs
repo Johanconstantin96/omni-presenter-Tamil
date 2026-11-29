@@ -931,13 +931,22 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
     };
     let artist = state.song_editor.artist.trim().to_owned();
 
+    let original_title = state.song_editor.original_title.trim().to_owned();
     if let Some(app_db) = db {
-        let existing_id = app_db
-            .search_songs(&title)
-            .unwrap_or_default()
-            .into_iter()
-            .find(|s| s.title == title)
-            .and_then(|s| s.id);
+        // Zuerst das Lied, das geöffnet wurde (auch wenn der Titel geändert wurde).
+        let existing_id = slide_deck
+            .library()
+            .iter()
+            .find(|s| !original_title.is_empty() && s.title == original_title)
+            .and_then(|s| s.id)
+            .or_else(|| {
+                app_db
+                    .search_songs(&title)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|s| s.title == title)
+                    .and_then(|s| s.id)
+            });
         if let Some(id) = existing_id {
             let _ = app_db.update_song_full(
                 id,
@@ -985,11 +994,23 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
         );
     }
 
+    // Aradhanai: Einträge im Ablaufplan merken sich den Liedtext. Nach dem Speichern auf den
+    // neuen Stand bringen, sonst erscheint beim nächsten Anklicken wieder der alte Text.
     for item in &mut state.playlist {
-        if item.kind == crate::core::models::PlaylistItemKind::Song && item.title == title {
+        if item.kind != crate::core::models::PlaylistItemKind::Song {
+            continue;
+        }
+        let same_song = item.title == title
+            || (!original_title.is_empty() && item.title == original_title);
+        if same_song {
+            if !item.content.is_empty() {
+                item.content = state.song_editor.text.clone();
+            }
+            item.title = title.clone();
             item.subtitle = artist.clone();
         }
     }
+    state.song_editor.original_title = title.clone();
 
     if state.song_editor.theme_dirty
         && let Some(theme) = state.song_editor.theme.clone()

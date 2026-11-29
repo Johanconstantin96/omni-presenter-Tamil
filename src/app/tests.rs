@@ -439,3 +439,27 @@ fn stage_next_line_uses_next_slide_or_playlist_title() {
         Some("Nächstes: Lied B".to_string())
     );
 }
+
+#[test]
+fn playlist_song_uses_edited_library_text() {
+    use crate::core::models::{PlaylistItem, PlaylistItemKind, Song};
+    let mut app = PresentationApp::with_db(AppDb::open_in_memory().unwrap());
+    app.slide_deck.library_mut().push(Song {
+        id: None,
+        title: "Lied A".into(),
+        artist: String::new(),
+        text: "Neuer Text".into(),
+        tags: String::new(),
+        folder: String::new(),
+    });
+    let item = PlaylistItem {
+        id: "1".into(),
+        title: "Lied A".into(),
+        subtitle: String::new(),
+        kind: PlaylistItemKind::Song,
+        played: false,
+        content: "Alter Text".into(),
+    };
+    item.preview(&mut app.slide_deck).unwrap();
+    assert!(app.slide_deck.raw_text().contains("Neuer Text"));
+}

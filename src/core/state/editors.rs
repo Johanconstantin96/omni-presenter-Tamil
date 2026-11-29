@@ -35,6 +35,8 @@ pub struct EditorSnapshot {
 pub struct SongEditorState {
     pub open: bool,
     pub target: EditorTarget,
+    /// Aradhanai: Titel beim Öffnen – damit Umbenennen das Lied ändert statt ein neues anzulegen.
+    pub original_title: String,
     pub title: String,
     pub artist: String,
     pub text: String,
@@ -74,6 +76,7 @@ impl Default for SongEditorState {
             show_versions: false,
             versions_query: String::new(),
             linked_versions: Vec::new(),
+            original_title: String::new(),
             selection: (0, 0),
             preview_ratio_4_3: false,
             hide_syntax_markers: false,
@@ -92,6 +95,7 @@ impl super::ControlPanelState {
         tags: &str,
     ) {
         self.song_editor.target = EditorTarget::Song;
+        self.song_editor.original_title = title.to_string();
         self.song_editor.title = title.to_string();
         self.song_editor.artist = artist.to_string();
         self.song_editor.text = text.to_string();

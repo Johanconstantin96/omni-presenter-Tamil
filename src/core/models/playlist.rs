@@ -37,6 +37,15 @@ impl PlaylistItem {
                 deck.preview_song(index);
                 return Ok(());
             }
+            // Aradhanai: Lied wurde inzwischen bearbeitet → aktuellen Stand aus der Bibliothek.
+            if let Some(index) = deck
+                .library()
+                .iter()
+                .position(|song| song.title == self.title && song.artist == self.subtitle)
+            {
+                deck.preview_song(index);
+                return Ok(());
+            }
         }
         let content = if self.kind == PlaylistItemKind::Media {
             String::new()
