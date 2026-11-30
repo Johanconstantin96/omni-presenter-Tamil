@@ -387,6 +387,7 @@ pub fn render_top_bar(
                 state.song_editor.folder = s.folder.clone();
                 state.song_editor.tags = s.tags.clone();
                 state.song_editor.theme = None;
+                state.song_editor.target = crate::core::state::EditorTarget::Song;
                 state.song_editor.open = true;
             }
 

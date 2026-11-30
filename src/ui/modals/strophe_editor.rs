@@ -194,6 +194,7 @@ pub fn render_strophe_editor_modal(
             .current_song()
             .map(|s| s.tags.clone())
             .unwrap_or_default();
+        state.song_editor.target = crate::core::state::EditorTarget::Song;
         state.song_editor.open = true;
         state.strophe_editor.open = false;
     }

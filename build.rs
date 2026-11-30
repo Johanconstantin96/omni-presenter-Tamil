@@ -123,6 +123,7 @@ fn main() {
     embed_locales(&manifest);
     let folder = manifest.join("assets/bible-source/json");
     println!("cargo:rerun-if-changed={}", folder.display());
+    println!("cargo:rerun-if-env-changed=OMNI_ALL_BIBLES");
     assert!(folder.join("index.json").is_file(), "Bible submodule is missing; run `git submodule update --init --recursive`");
 
     // Load metadata map from index.json if present
@@ -157,6 +158,12 @@ fn main() {
                         return None;
                     }
                     let stem = name.trim_end_matches(".json").to_owned();
+                    // Aradhanai: nur Tamil und Deutsch mitliefern (OMNI_ALL_BIBLES=1 für alle).
+                    if env::var("OMNI_ALL_BIBLES").is_err()
+                        && !(stem.starts_with("ta_") || stem.starts_with("de_"))
+                    {
+                        return None;
+                    }
                     let is_pt = stem.starts_with("pt_");
                     let id = if let Some((lang, rest)) = stem.split_once('_') {
                         if (2..=4).contains(&lang.len())

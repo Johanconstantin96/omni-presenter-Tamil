@@ -432,8 +432,11 @@ impl Default for ServiceProfile {
             idle_theme_id: "obsidian_pro".into(),
             wallpaper: None,
             aspect_ratio: 0.0,
-            bible_version: String::new(),
-            bible_shortcuts: Vec::new(),
+            bible_version: crate::core::bible::DEFAULT_BIBLE.to_string(),
+            bible_shortcuts: vec![
+                crate::core::bible::DEFAULT_BIBLE.to_string(),
+                crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string(),
+            ],
             bible_shortcuts_initialized: false,
             playlist: Vec::new(),
             last_bible_book: "Gênesis".into(),
@@ -655,6 +658,9 @@ pub struct AppSettings {
     /// für ältere Datenbanken).
     #[serde(default)]
     pub aradhanai_settings_version: u32,
+    /// Aradhanai: einmalige Umstellung der Bibel auf Tamil + Deutsch.
+    #[serde(default)]
+    pub aradhanai_bible_defaults: u32,
     pub physical_background: PhysicalBackground,
     pub monitor_backgrounds: std::collections::HashMap<String, PhysicalBackground>,
     pub monitor_lyric_filters: std::collections::HashMap<String, crate::core::lyric_filter::LyricFilter>,
@@ -711,6 +717,7 @@ impl Default for AppSettings {
             stage_info_monitors: Vec::new(),
             editor_sidebar_width: 0.0,
             aradhanai_settings_version: 3,
+            aradhanai_bible_defaults: 0,
             physical_background: PhysicalBackground::default(),
             monitor_backgrounds: std::collections::HashMap::new(),
             monitor_lyric_filters: std::collections::HashMap::new(),
@@ -853,6 +860,18 @@ impl AppSettings {
         }
         if self.operators.is_empty() {
             self.operators.push(OperatorProfile::default());
+        }
+        if self.aradhanai_bible_defaults < 1 {
+            // Bibel: Tamil oben, Deutsch darunter als Standard.
+            for service in &mut self.services {
+                service.bible_version = crate::core::bible::DEFAULT_BIBLE.to_string();
+                service.bible_shortcuts = vec![
+                    crate::core::bible::DEFAULT_BIBLE.to_string(),
+                    crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string(),
+                ];
+            }
+            self.bible_settings.parallel_version = crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string();
+            self.aradhanai_bible_defaults = 1;
         }
         // Alte portugiesische Standardnamen aus früheren Versionen eindeutschen.
         for op in &mut self.operators {

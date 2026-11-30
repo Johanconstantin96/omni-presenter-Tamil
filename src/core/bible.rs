@@ -322,14 +322,14 @@ pub struct BibleLibrary {
 
 include!(concat!(env!("OUT_DIR"), "/bible_assets.rs"));
 
-pub const DEFAULT_BIBLE: &str = "ARA";
+pub const DEFAULT_BIBLE: &str = "IRVTAM";
+/// Aradhanai: Deutsch als zweite Sprache unter Tamil.
+pub const DEFAULT_PARALLEL_BIBLE: &str = "SCH1951";
 
 pub fn default_for_language(language: crate::core::i18n::Language) -> &'static str {
     match language {
-        crate::core::i18n::Language::Portuguese => "ARA",
-        crate::core::i18n::Language::English => "KJV",
-        crate::core::i18n::Language::Spanish => "RVR1960",
-        crate::core::i18n::Language::German => "KJV",
+        // Aradhanai: immer Tamil als Hauptbibel.
+        _ => DEFAULT_BIBLE,
     }
 }
 
@@ -901,7 +901,7 @@ impl Default for BibleSettings {
             split_ellipsis: true,
             one_verse_per_slide: false,
             range_number_only: true,
-            parallel_version: String::new(),
+            parallel_version: DEFAULT_PARALLEL_BIBLE.to_string(),
         }
     }
 }

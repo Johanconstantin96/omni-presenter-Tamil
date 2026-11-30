@@ -41,6 +41,7 @@ pub(super) fn create(
             state.song_editor = Default::default();
             state.song_editor.title = state.settings.language.text("library-new-song").into();
             state.song_editor.folder = folder.unwrap_or_default().into();
+            state.song_editor.target = crate::core::state::EditorTarget::Song;
             state.song_editor.open = true;
         }
         LibraryKind::Media => import_media(state, db, folder),
@@ -324,6 +325,7 @@ fn execute_inner(
                             state.song_editor.tags = song.tags.clone();
                             state.song_editor.folder = song.folder.clone();
                         }
+                        state.song_editor.target = crate::core::state::EditorTarget::Song;
                         state.song_editor.open = true;
                     }
                     LibraryKind::Text => {

@@ -412,6 +412,7 @@ pub fn render_web_lyrics_modal(
                 state.song_editor.artist = artist;
                 state.song_editor.text = lyrics;
                 state.song_editor.folder = folder;
+                state.song_editor.target = crate::core::state::EditorTarget::Song;
                 state.song_editor.open = true;
             } else {
                 if let Some(app_db) = db {
