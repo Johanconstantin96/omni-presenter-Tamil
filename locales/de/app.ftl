@@ -1,5 +1,5 @@
 ## App
 
-app-title = Omni Presenter · Präsentationssteuerung
+app-title = Thuthi Presenter · Präsentationssteuerung
 
-app-window-title = Omni Presenter — Projektionssystem
+app-window-title = Thuthi Presenter — Projektionssystem

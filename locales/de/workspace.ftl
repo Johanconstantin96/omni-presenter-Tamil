@@ -337,7 +337,7 @@ workspace-live-output = Live-Ausgabe
 
 workspace-lyrics-preview = Liedtext-Vorschau
 
-workspace-make-viewers-available-while-open = Ansichten bereitstellen, solange Omni Presenter geöffnet ist.
+workspace-make-viewers-available-while-open = Ansichten bereitstellen, solange Thuthi Presenter geöffnet ist.
 
 workspace-mark-all-as-not-played = Alle als nicht gespielt markieren
 
@@ -832,7 +832,7 @@ workspace-event-copy-current-playlist = Elemente aus dem aktuellen Ablaufplan ko
 workspace-event-default-theme = Standard-Design
 workspace-event-default-wallpaper = Standard-Hintergrundbild
 workspace-none-keep-current = (Keins / aktuelles behalten)
-workspace-welcome-to-omni-presenter = Willkommen bei Omni Presenter
+workspace-welcome-to-omni-presenter = Willkommen bei Thuthi Presenter
 workspace-who-is-operating-today = Wer bedient heute?
 workspace-who-is-operating-today-desc = Wähle dein Profil, um dein Erscheinungsbild und deine Einstellungen zu laden.
 workspace-enter-as-operator = Als {$name} anmelden

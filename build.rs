@@ -118,6 +118,7 @@ fn localize_language(lang: &str) -> &'static str {
 }
 
 fn main() {
+    embed_windows_icon();
     let manifest = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).to_path_buf();
     build_web_assets(&manifest);
     embed_locales(&manifest);
@@ -314,4 +315,20 @@ fn build_web_assets(manifest: &Path) {
     let bun = env::var_os("BUN").unwrap_or_else(|| "bun".into());
     web_assets::compile_web_assets(manifest, &bun)
         .unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// Thuthi Presenter: App-Icon und Namen in die Windows-.exe einbetten.
+fn embed_windows_icon() {
+    println!("cargo:rerun-if-changed=assets/logo.ico");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    let mut res = winresource::WindowsResource::new();
+    res.set_icon("assets/logo.ico")
+        .set("ProductName", "Thuthi Presenter")
+        .set("FileDescription", "Thuthi Presenter")
+        .set("CompanyName", "Thuthi");
+    if let Err(error) = res.compile() {
+        println!("cargo:warning=Windows-Icon konnte nicht eingebettet werden: {error}");
+    }
 }

@@ -30,7 +30,7 @@ services-chapters-must-be-in-numerical-order = Die Kapitel müssen in numerische
 
 services-chat = Chat: { $error }
 
-services-chat-is-disabled = Der Chat ist in Omni Presenter deaktiviert
+services-chat-is-disabled = Der Chat ist in Thuthi Presenter deaktiviert
 
 services-choose-a-valid-channel-or-recipient = Wähle einen gültigen Kanal oder Empfänger
 
@@ -206,7 +206,7 @@ services-psalms-119-1-7 = Psalm 119,1-7
 
 services-royal-blue = Königsblau
 
-services-screen-unavailable-check-that-it-is-enabled = Bildschirm nicht verfügbar. Prüfe, ob er in Omni Presenter aktiviert ist.
+services-screen-unavailable-check-that-it-is-enabled = Bildschirm nicht verfügbar. Prüfe, ob er in Thuthi Presenter aktiviert ist.
 
 services-select-a-video-to-preview = Wähle ein Video für die Vorschau.
 
@@ -246,7 +246,7 @@ services-the-file-must-be-between-1-byte-and-256-mib = Die Datei muss zwischen 1
 
 services-the-file-must-contain-a-list-of-books = Die Datei muss eine Liste von Büchern enthalten.
 
-services-the-mdns-nss-module-is-not-installed-run-the-installer = Das mDNS-NSS-Modul ist nicht installiert. Führe das Linux-Installationsprogramm von Omni Presenter aus.
+services-the-mdns-nss-module-is-not-installed-run-the-installer = Das mDNS-NSS-Modul ist nicht installiert. Führe das Linux-Installationsprogramm von Thuthi Presenter aus.
 
 services-the-message-was-deleted = Die Nachricht wurde gelöscht
 

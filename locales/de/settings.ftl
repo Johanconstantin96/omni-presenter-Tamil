@@ -26,7 +26,7 @@ settings-abbreviation-code = Abkürzung (Code)
 
 settings-about = Über
 
-settings-about-title = Über Omni Presenter
+settings-about-title = Über Thuthi Presenter
 
 settings-accent = Akzent
 
@@ -412,7 +412,7 @@ settings-projection-settings-title = Projektionseinstellungen – { $name }
 
 settings-songs-and-verses = { $count } Lieder und Verse
 
-settings-provide-live-web-viewers-while-running = Live-Webansichten bereitstellen, solange Omni Presenter läuft.
+settings-provide-live-web-viewers-while-running = Live-Webansichten bereitstellen, solange Thuthi Presenter läuft.
 
 settings-pulsing-geometric-lines = Pulsierende geometrische Linien
 
@@ -697,7 +697,7 @@ settings-screen-appearance-and-background = Erscheinungsbild & Hintergrund
 
 settings-wizard-title = Einrichtungsassistent
 settings-wizard-subtitle = Ersteinrichtung & Personalisierung
-settings-wizard-welcome = Willkommen bei Omni Presenter
+settings-wizard-welcome = Willkommen bei Thuthi Presenter
 settings-wizard-welcome-desc = Ein modernes, vollständiges und einfaches Präsentationssystem für Gottesdienste und Veranstaltungen.
 settings-wizard-step-welcome = Willkommen
 settings-wizard-step-appearance = Design
