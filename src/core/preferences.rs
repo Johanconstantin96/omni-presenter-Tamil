@@ -861,6 +861,21 @@ impl AppSettings {
         if self.operators.is_empty() {
             self.operators.push(OperatorProfile::default());
         }
+        // Thuthi Presenter: eine feste Agenda statt Gottesdienst-Terminen. Das Datum wird einmal
+        // festgelegt (letzter Termin mit Einträgen) und danach nicht mehr gewechselt.
+        for service in &mut self.services {
+            let fixed = service.event_date.as_ref().is_some_and(|d| !d.trim().is_empty());
+            if !fixed {
+                let date = service
+                    .sessions
+                    .iter()
+                    .filter(|s| !s.playlist.is_empty())
+                    .map(|s| s.date.clone())
+                    .max()
+                    .unwrap_or_else(|| service.current_session_date());
+                service.event_date = Some(date);
+            }
+        }
         if self.aradhanai_bible_defaults < 1 {
             // Bibel: Tamil oben, Deutsch darunter als Standard.
             for service in &mut self.services {

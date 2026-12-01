@@ -10,11 +10,10 @@ use crate::ui::components::{
     centered_horizontal, context_menu_danger_item, context_menu_disabled_item, context_menu_header,
     context_menu_item, context_menu_separator, render_header_bar, toolbar_icon_button,
 };
-use crate::ui::AppTheme;
 use eframe::egui::{self, RichText, Vec2};
 use egui_phosphor::regular::{
-    ARROW_DOWN, ARROW_UP, ARROWS_DOWN_UP, BOOK_OPEN, CHECK_CIRCLE, CIRCLE, CLOCK, COPY_SIMPLE,
-    DOTS_THREE_CIRCLE, EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
+    ARROW_DOWN, ARROW_UP, BOOK_OPEN, CHECK_CIRCLE, CIRCLE, CLOCK,
+    EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
     VIDEO,
 };
 
@@ -26,7 +25,6 @@ pub fn render_playlist_column(
     db: Option<&AppDb>,
 ) {
     let theme = state.theme.clone();
-    let language = crate::ui::i18n::language(ui.ctx());
     let column_rect = ui.available_rect_before_wrap();
 
     // Barra de título com drag handle
@@ -34,135 +32,31 @@ pub fn render_playlist_column(
     ui.add_space(2.0);
 
     // Botões embaixo da barra de título (centralizados)
-    centered_horizontal(ui, "playlist_toolbar", 196.0, |ui| {
-        if toolbar_icon_button(ui, PLAY, language.text("workspace-play-selected-item"), &theme).clicked() {
-            activate_selected_playlist_items(state, slide_deck, is_presentation_open, true);
-        }
-        if toolbar_icon_button(ui, PENCIL_SIMPLE, crate::ui::i18n::text(ui, "workspace-edit-item"), &theme).clicked()
-            && let Some(idx) = state.selected_playlist_index
-                && idx < state.playlist.len() {
-                    let item = &state.playlist[idx];
-                    if item.kind == PlaylistItemKind::Song {
-                        if let Some(s) = slide_deck.library().iter().find(|s| s.title == item.title)
-                        {
-                            state.song_editor.title = s.title.clone();
-                            state.song_editor.artist = s.artist.clone();
-                            state.song_editor.text = s.text.clone();
-                            state.song_editor.folder = s.folder.clone();
-                            state.song_editor.tags = s.tags.clone();
-                            state.song_editor.theme = None;
-                            state.song_editor.target = crate::core::state::EditorTarget::Song;
-                            state.song_editor.open = true;
-                        }
-                    } else {
-                        state.notify(state.settings.language.text("workspace-only-songs-can-be-edited-here"));
-                    }
-                }
-        if toolbar_icon_button(ui, TRASH, crate::ui::i18n::text(ui, "workspace-remove-from-playlist"), &theme).clicked() {
-            if !state.playlist_selection.selected.is_empty() {
-                state.playlist.retain(|it| !state.playlist_selection.selected.contains(&it.id));
-                state.playlist_selection.clear();
-                state.selected_playlist_index = None;
-            } else if let Some(idx) = state.selected_playlist_index
-                && idx < state.playlist.len() {
-                    state.playlist.remove(idx);
-                    state.selected_playlist_index = None;
-                }
-        }
-        // Aradhanai: Ablaufplan als Agenda-Datei speichern/öffnen (mit Liedern, Designs,
-        // Hintergründen, Schriften und Medien).
-        if toolbar_icon_button(ui, FLOPPY_DISK, "Ablaufplan speichern (Agenda)", &theme).clicked() {
+    // Thuthi Presenter: Agenda ist nur eine Übersicht – speichern, öffnen, leeren.
+    let mut clear_requested = false;
+    centered_horizontal(ui, "playlist_toolbar", 120.0, |ui| {
+        if toolbar_icon_button(ui, FLOPPY_DISK, "Agenda speichern", &theme).clicked() {
             super::playlist_transfer::save_agenda(state, db, ui.ctx());
         }
-        if toolbar_icon_button(ui, FOLDER_OPEN, "Ablaufplan öffnen (Agenda)", &theme).clicked()
+        if toolbar_icon_button(ui, FOLDER_OPEN, "Agenda öffnen", &theme).clicked()
             && let Some(path) = rfd::FileDialog::new()
-                .set_title("Ablaufplan öffnen")
-                .add_filter("Ablaufplan (*.opplaylist)", &["opplaylist"])
+                .set_title("Agenda öffnen")
+                .add_filter("Agenda (*.opplaylist)", &["opplaylist"])
                 .pick_file()
         {
             state.pending_file_imports.push(path);
         }
-        let options_btn = toolbar_icon_button(ui, DOTS_THREE_CIRCLE, crate::ui::i18n::text(ui, "workspace-playlist-options"), &theme);
-        egui::Popup::menu(&options_btn).show(|ui| {
-            context_menu_header(ui);
-            if context_menu_item(ui, PLUS, "workspace-add-separator", &theme).clicked() {
-                let new_sep = crate::core::models::PlaylistItem {
-                    id: crate::core::preferences::new_id("playlist"),
-                    title: String::new(),
-                    subtitle: String::new(),
-                    kind: PlaylistItemKind::Separator,
-                    played: false,
-                    content: "#3B82F6".to_string(),
-                };
-                let insert_pos = state
-                    .selected_playlist_index
-                    .map(|i| (i + 1).min(state.playlist.len()))
-                    .unwrap_or(state.playlist.len());
-                let new_id = new_sep.id.clone();
-                state.playlist.insert(insert_pos, new_sep);
-                state.selected_playlist_index = Some(insert_pos);
-                state.playlist_selection.clear();
-                state.playlist_selection.selected.insert(new_id.clone());
-                state.renaming_separator_id = Some(new_id);
-                ui.close();
-            }
-            context_menu_separator(ui);
-            let selected = state.selected_playlist_index;
-            if selected.is_some_and(|index| index > 0) {
-                if context_menu_item(ui, ARROW_UP, "workspace-move-selected-item-up", &theme).clicked() {
-                    if let Some(index) = selected
-                        && index > 0
-                        && index < state.playlist.len()
-                    {
-                        state.playlist.swap(index, index - 1);
-                        state.selected_playlist_index = Some(index - 1);
-                    }
-                    ui.close();
-                }
-            } else {
-                context_menu_disabled_item(ui, ARROW_UP, "workspace-move-selected-item-up", &theme);
-            }
-            if selected.is_some_and(|index| index + 1 < state.playlist.len()) {
-                if context_menu_item(ui, ARROW_DOWN, "workspace-move-selected-item-down", &theme).clicked() {
-                    if let Some(index) = selected
-                        && index + 1 < state.playlist.len()
-                    {
-                        state.playlist.swap(index, index + 1);
-                        state.selected_playlist_index = Some(index + 1);
-                    }
-                    ui.close();
-                }
-            } else {
-                context_menu_disabled_item(ui, ARROW_DOWN, "workspace-move-selected-item-down", &theme);
-            }
-            context_menu_separator(ui);
-            if context_menu_item(ui, ARROWS_DOWN_UP, "workspace-sort-by-title", &theme).clicked() {
-                state
-                    .playlist
-                    .sort_by_key(|a| a.title.to_lowercase());
-                state.selected_playlist_index = None;
-                ui.close();
-            }
-            if context_menu_item(ui, ARROWS_DOWN_UP, "workspace-reverse-order", &theme).clicked() {
-                state.playlist.reverse();
-                state.selected_playlist_index = None;
-                ui.close();
-            }
-            context_menu_separator(ui);
-            if context_menu_item(ui, CHECK_CIRCLE, "workspace-mark-all-as-played", &theme).clicked() {
-                for item in &mut state.playlist {
-                    item.played = true;
-                }
-                ui.close();
-            }
-            if context_menu_item(ui, CIRCLE, "workspace-mark-all-as-not-played", &theme).clicked() {
-                for item in &mut state.playlist {
-                    item.played = false;
-                }
-                ui.close();
-            }
-        });
+        if toolbar_icon_button(ui, TRASH, "Agenda leeren", &theme).clicked() {
+            clear_requested = true;
+        }
     });
+    if clear_requested && !state.playlist.is_empty() {
+        state.confirm_dialog = Some(crate::core::state::ConfirmDialogState::new(
+            "Agenda leeren".to_string(),
+            "Alle Einträge aus der Agenda entfernen? Lieder in der Bibliothek bleiben erhalten.".to_string(),
+            crate::core::state::ConfirmAction::ClearPlaylist,
+        ));
+    }
 
     ui.add_space(2.0);
 
@@ -528,93 +422,19 @@ pub fn render_playlist_column(
                     );
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new(crate::ui::i18n::text(ui, "workspace-no-items-for-event"))
+                        RichText::new("Die Agenda ist leer")
                             .size(12.0)
                             .strong()
                             .color(theme.text_primary),
                     );
                     ui.add_space(2.0);
                     ui.label(
-                        RichText::new(crate::ui::i18n::text(ui, "workspace-add-items-hint"))
+                        RichText::new("Lieder, Bibelstellen oder Medien aus der Bibliothek hierher ziehen oder per Rechtsklick hinzufügen.")
                             .size(10.5)
                             .color(theme.text_secondary),
                     );
                     ui.add_space(10.0);
 
-                    let cur_date = state.current_service_date();
-                    let prev_date = state.settings.service().step_date(&cur_date, -1);
-                    let prev_has_items = state
-                        .settings
-                        .service()
-                        .get_session(&prev_date)
-                        .is_some_and(|s| !s.playlist.is_empty());
-                    if prev_has_items {
-                        let prev_label = crate::core::state::events::format_date_display_localized(&prev_date, language);
-                        let copy_prev_txt = language.format("workspace-copy-previous-with-date", &[("date", &prev_label)]);
-                        if ui
-                            .add(
-                                egui::Button::new(
-                                    RichText::new(format!(
-                                        "{COPY_SIMPLE}  {copy_prev_txt}"
-                                    ))
-                                    .size(11.0)
-                                    .color(theme.accent),
-                                )
-                                .fill(theme.bg_pill)
-                                .stroke(egui::Stroke::new(1.0, theme.accent))
-                                .corner_radius(6.0),
-                            )
-                            .clicked()
-                        {
-                            state.copy_items_from_previous_service();
-                        }
-                        ui.add_space(6.0);
-                    }
-
-                    if state.settings.services.len() > 1 {
-                        let other_services: Vec<_> = state
-                            .settings
-                            .services
-                            .iter()
-                            .filter(|s| s.id != state.settings.active_service && !s.playlist.is_empty())
-                            .cloned()
-                            .collect();
-
-                        if !other_services.is_empty() {
-                            let copy_btn = egui::Button::new(
-                                RichText::new(format!("{COPY_SIMPLE}  {}", crate::ui::i18n::text(ui, "workspace-copy-from-event")))
-                                    .size(11.0)
-                                    .color(theme.text_secondary),
-                            )
-                            .fill(theme.bg_pill)
-                            .stroke(egui::Stroke::new(1.0, theme.border_default))
-                            .corner_radius(6.0);
-
-                            let copy_resp = ui.add(copy_btn);
-                            egui::Popup::menu(&copy_resp).show(|ui| {
-                                ui.label(
-                                    RichText::new(crate::ui::i18n::text(ui, "workspace-copy-from-event"))
-                                        .size(11.0)
-                                        .strong()
-                                        .color(theme.text_secondary),
-                                );
-                                ui.separator();
-                                let mut copy_from_id = None;
-                                for s in &other_services {
-                                    let count_str = s.playlist.len().to_string();
-                                    let items_txt = language.format("workspace-items-count", &[("count", &count_str)]);
-                                    let label = format!("{} ({items_txt})", s.name);
-                                    if ui.button(label).clicked() {
-                                        copy_from_id = Some(s.id.clone());
-                                        ui.close();
-                                    }
-                                }
-                                if let Some(src_id) = copy_from_id {
-                                    state.copy_items_from_event(&src_id);
-                                }
-                            });
-                        }
-                    }
                 });
             }
 
@@ -810,7 +630,6 @@ pub fn render_playlist_column(
         }
 
     ui.add_space(2.0);
-    render_event_footer(ui, state, &theme);
 }
 
 pub fn activate_selected_playlist_items(
@@ -1003,6 +822,4 @@ pub(crate) fn activate_item(
     }
 }
 
-fn render_event_footer(ui: &mut egui::Ui, state: &mut ControlPanelState, theme: &AppTheme) {
-    super::playlist_footer::render_event_footer(ui, state, theme);
-}
+
