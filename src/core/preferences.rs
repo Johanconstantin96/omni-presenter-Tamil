@@ -60,7 +60,7 @@ impl Default for OperatorProfile {
             id: "operator_default".into(),
             name: "Hauptbediener".into(),
             dark_mode: false,
-            theme_mode: crate::core::interface_theme::ThemeMode::System,
+            theme_mode: crate::core::interface_theme::ThemeMode::Dark,
             interface_theme_id: "classic".into(),
             scale: 100,
             reduce_motion: false,

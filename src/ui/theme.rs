@@ -90,9 +90,9 @@ impl AppTheme {
         ctx: &egui::Context,
     ) -> (Self, bool) {
         let p = settings.operator();
-        let dark = p
-            .theme_mode
-            .is_dark(ctx.system_theme() == Some(egui::Theme::Dark), p.dark_mode);
+        // Thuthi: Oberfläche immer dunkel (Windows-Hell-/Dunkelmodus egal).
+        let _ = ctx;
+        let dark = true;
         let target_theme_id = if p.interface_theme_id == "midnight" {
             "darker_pro"
         } else {

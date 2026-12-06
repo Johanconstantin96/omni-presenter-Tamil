@@ -36,19 +36,8 @@ impl PresentationApp {
         }
         crate::ui::i18n::install(&ctx, self.control_state.settings.language);
         self.apply_appearance(&ctx);
-        let dark = if self.control_state.settings_ui.open {
-            self.control_state
-                .settings_ui
-                .draft
-                .as_ref()
-                .map(|d| {
-                    let op = d.operator();
-                    op.theme_mode.is_dark(ctx.system_theme() == Some(egui::Theme::Dark), op.dark_mode)
-                })
-                .unwrap_or(self.control_state.settings.operator().dark_mode)
-        } else {
-            self.control_state.settings.operator().dark_mode
-        };
+        // Thuthi: immer dunkel.
+        let dark = true;
         *ui.style_mut() = (*ctx.style_of(if dark {
             egui::Theme::Dark
         } else {
@@ -144,13 +133,9 @@ impl PresentationApp {
         } else {
             saved_operator.theme_mode
         };
-        ctx.set_theme(if theme_mode == crate::core::interface_theme::ThemeMode::System {
-            egui::ThemePreference::System
-        } else if dark {
-            egui::ThemePreference::Dark
-        } else {
-            egui::ThemePreference::Light
-        });
+        // Thuthi: immer dunkel, unabhängig von der Windows-Einstellung.
+        let _ = (theme_mode, dark);
+        ctx.set_theme(egui::ThemePreference::Dark);
         if self.applied_appearance == Some(appearance) && self.control_state.theme == resolved {
             return;
         }
