@@ -112,6 +112,7 @@ pub fn render_playlist_column(
             let mut action_move_down = None;
             let mut action_add_to_shortcuts = None;
             let mut action_edit_song = None;
+            let mut action_edit_text: Option<(String, String)> = None;
             let mut action_remove_idx = None;
             let mut action_mark_all_played = false;
             let mut action_mark_all_unplayed = false;
@@ -382,6 +383,13 @@ pub fn render_playlist_column(
                             ui.close();
                         }
 
+                    if item.kind == PlaylistItemKind::Text
+                        && ui.button(format!("{PENCIL_SIMPLE}  Text bearbeiten")).clicked()
+                    {
+                        action_edit_text = Some((item.title.clone(), item.content.clone()));
+                        ui.close();
+                    }
+
                     context_menu_separator(ui);
 
                     if context_menu_item(ui, PLUS, "workspace-add-separator", &theme).clicked() {
@@ -508,6 +516,15 @@ pub fn render_playlist_column(
                         state.add_quick_item(item.title.clone(), item.subtitle.clone(), qkind, content);
                     }
                 }
+            if let Some((title, content)) = action_edit_text {
+                let found = state
+                    .custom_texts
+                    .iter()
+                    .find(|t| t.title.trim() == title.trim())
+                    .map(|t| (t.id, t.folder.clone(), t.content.clone()));
+                let (id, folder, text) = found.unwrap_or((None, String::new(), content));
+                state.open_text_editor(id, &title, &folder, &text);
+            }
             if let Some(title) = action_edit_song
                 && let Some(s) = slide_deck.library().iter().find(|s| s.title == title) {
                     state.song_editor.title = s.title.clone();

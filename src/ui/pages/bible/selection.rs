@@ -53,7 +53,33 @@ fn add_parallel(
         .filter(|line| !line.starts_with("//"))
         .collect::<Vec<_>>()
         .join("\n");
-    crate::core::bible::merge_parallel_translation(settings, &content, has_reference, &body)
+    let mut merged = crate::core::bible::merge_parallel_translation(settings, &content, has_reference, &body);
+    // Thuthi: Buchname in beiden Sprachen in der Stellenangabe (z. B. „நியாயாதிபதிகள் · Richter 11.36“).
+    if has_reference
+        && let Some(primary) = state.bible.library.get(&state.bible_version)
+        && let (Some(p_book), Some(s_book)) = (primary.books.get(book), second.books.get(book))
+    {
+        let (p_name, s_name) = (p_book.name.trim().to_string(), s_book.name.trim().to_string());
+        if !p_name.is_empty() && !s_name.is_empty() && p_name != s_name {
+            let combined = if settings.parallel_on_top {
+                format!("{s_name} · {p_name}")
+            } else {
+                format!("{p_name} · {s_name}")
+            };
+            let mut lines: Vec<String> = merged.lines().map(|l| l.to_string()).collect();
+            let target = match settings.reference_position {
+                crate::core::bible::BibleReferencePosition::Top => lines
+                    .iter()
+                    .position(|l| !l.starts_with("//") && l.contains(&p_name)),
+                _ => lines.iter().rposition(|l| l.contains(&p_name)),
+            };
+            if let Some(i) = target {
+                lines[i] = lines[i].replacen(&p_name, &combined, 1);
+                merged = lines.join("\n");
+            }
+        }
+    }
+    merged
 }
 
 pub fn selected_passage(state: &ControlPanelState) -> Option<BiblePassage> {

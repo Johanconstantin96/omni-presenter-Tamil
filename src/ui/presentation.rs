@@ -363,18 +363,32 @@ pub fn paint_stage_info(painter: &egui::Painter, rect: egui::Rect, info: &StageI
         size,
     );
     if let Some(next) = info.next_line.as_deref().filter(|n| !n.trim().is_empty()) {
-        let max_chars = 48;
-        let mut text: String = next.chars().take(max_chars).collect();
-        if next.chars().count() > max_chars {
-            text.push('…');
-        }
-        pill(
-            egui::pos2(rect.right() - margin, rect.bottom() - margin),
-            egui::Align2::RIGHT_BOTTOM,
-            &format!("▶ {text}"),
-            Color32::from_rgb(253, 224, 71),
-            size * 0.85,
+        // Zweizeilig (Tamil + Umschrift), etwas höher auf der Folie.
+        let max_chars = 52;
+        let text: Vec<String> = next
+            .lines()
+            .take(2)
+            .map(|line| {
+                let mut t: String = line.chars().take(max_chars).collect();
+                if line.chars().count() > max_chars {
+                    t.push('…');
+                }
+                t
+            })
+            .collect();
+        let font = egui::FontId::new(size * 0.8, egui::FontFamily::Proportional);
+        let color = Color32::from_rgb(253, 224, 71);
+        let galley = painter.layout(
+            format!("▶ {}", text.join("\n   ")),
+            font,
+            color,
+            rect.width() * 0.7,
         );
+        let anchor = egui::pos2(rect.right() - margin, rect.bottom() - rect.height() * 0.10);
+        let text_rect = egui::Align2::RIGHT_BOTTOM.anchor_size(anchor, galley.size());
+        let bg = text_rect.expand2(egui::vec2(size * 0.4, size * 0.25));
+        painter.rect_filled(bg, size * 0.3, Color32::from_black_alpha(170));
+        painter.galley(text_rect.min, galley, color);
     }
 }
 

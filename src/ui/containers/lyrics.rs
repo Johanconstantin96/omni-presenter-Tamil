@@ -99,6 +99,18 @@ pub fn render_lyrics_column(
         )
         .clicked()
         {
+            if !slide_deck.is_song() {
+                // Thuthi: Texte als Text bearbeiten (nicht als Lied speichern).
+                let title = slide_deck.title().to_owned();
+                let (id, folder) = state
+                    .custom_texts
+                    .iter()
+                    .find(|t| t.title.trim() == title.trim())
+                    .map(|t| (t.id, t.folder.clone()))
+                    .unwrap_or((None, String::new()));
+                let text = slide_deck.raw_text().to_owned();
+                state.open_text_editor(id, &title, &folder, &text);
+            } else {
             state.song_editor.title = slide_deck.title().to_owned();
             state.song_editor.artist = slide_deck.artist().to_owned();
             state.song_editor.text = slide_deck.raw_text().to_owned();
@@ -113,6 +125,7 @@ pub fn render_lyrics_column(
             state.song_editor.theme = None;
             state.song_editor.target = crate::core::state::EditorTarget::Song;
             state.song_editor.open = true;
+            }
         }
         if toolbar_icon_button(ui, TRASH, language.text("workspace-remove-from-playlist-label"), &theme).clicked() {
             let title = slide_deck.title().to_owned();

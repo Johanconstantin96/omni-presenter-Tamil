@@ -18,3 +18,11 @@ fn chroma_only_on_marked_monitor_and_leaked_green_is_removed() {
         &PhysicalBackground::default()
     );
 }
+
+#[test]
+fn tamil_only_filter_keeps_tamil_lines() {
+    use crate::core::lyric_filter::{LyricFilter, apply};
+    let text = "//ref-pos: below\nகர்த்தர் நல்லவர்\nKarthar nallavar\n\u{200D}\nDer Herr ist gut\nநியாயாதிபதிகள் · Richter 11.36";
+    let out = apply(text, LyricFilter::TamilOnly);
+    assert_eq!(out, "//ref-pos: below\nகர்த்தர் நல்லவர்\nநியாயாதிபதிகள் · Richter 11.36");
+}

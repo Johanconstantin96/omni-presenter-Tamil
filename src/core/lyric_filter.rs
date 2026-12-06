@@ -16,10 +16,17 @@ pub enum LyricFilter {
     LatinOnly,
     /// Like `LatinOnly`, but join every two lines into one (4 lines become 2).
     LatinCompact,
+    /// Thuthi: nur Zeilen in tamilischer Schrift (z. B. für OBS).
+    TamilOnly,
 }
 
 impl LyricFilter {
-    pub const ALL: [LyricFilter; 3] = [LyricFilter::All, LyricFilter::LatinOnly, LyricFilter::LatinCompact];
+    pub const ALL: [LyricFilter; 4] = [
+        LyricFilter::All,
+        LyricFilter::LatinOnly,
+        LyricFilter::LatinCompact,
+        LyricFilter::TamilOnly,
+    ];
 
     /// Fluent message id of the option label.
     pub fn label_key(self) -> &'static str {
@@ -27,6 +34,7 @@ impl LyricFilter {
             LyricFilter::All => "settings-lyric-filter-all",
             LyricFilter::LatinOnly => "settings-lyric-filter-latin-only",
             LyricFilter::LatinCompact => "settings-lyric-filter-latin-compact",
+            LyricFilter::TamilOnly => "settings-lyric-filter-tamil-only",
         }
     }
 }
@@ -60,6 +68,19 @@ fn is_command_line(line: &str) -> bool {
 pub fn apply(text: &str, filter: LyricFilter) -> String {
     if filter == LyricFilter::All || text.trim().is_empty() {
         return text.to_owned();
+    }
+    if filter == LyricFilter::TamilOnly {
+        let mut out: Vec<&str> = Vec::new();
+        let mut tamil = 0usize;
+        for line in text.lines() {
+            if is_command_line(line) {
+                out.push(line);
+            } else if is_tamil_line(line) {
+                out.push(line);
+                tamil += 1;
+            }
+        }
+        return if tamil == 0 { text.to_owned() } else { out.join("\n") };
     }
     let mut kept: Vec<&str> = Vec::new();
     let mut lyric_lines = 0usize;

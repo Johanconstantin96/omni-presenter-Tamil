@@ -198,6 +198,11 @@ impl PresentationApp {
                     &clean_text,
                     settings.lyric_filter_for_monitor(&target_monitor.name),
                 )
+            } else if settings.lyric_filter_for_monitor(&target_monitor.name)
+                == crate::core::lyric_filter::LyricFilter::TamilOnly
+            {
+                // Thuthi: „Nur Tamil-Schrift“ gilt auch für Bibel und Texte (z. B. OBS).
+                crate::core::lyric_filter::apply(&clean_text, crate::core::lyric_filter::LyricFilter::TamilOnly)
             } else {
                 // Thuthi: Bibel zweisprachig auf allen Ausgängen (Saal, Stageview, Livestream).
                 clean_text.to_string()
@@ -426,19 +431,26 @@ pub(super) fn next_line_for_stage(
     monitor_name: &str,
     next_playlist_title: Option<&str>,
 ) -> Option<String> {
+    let _ = (is_song, settings, monitor_name);
     if let Some(next) = next_slide {
+        // Thuthi: erste Zeile in Tamil UND erste Zeile in Umschrift/Deutsch (zweizeilig).
         let clean = crate::core::slides::strip_comments(next).to_string();
-        let text = if is_song {
-            crate::core::lyric_filter::apply(&clean, settings.lyric_filter_for_monitor(monitor_name))
-        } else {
-            crate::core::bible::strip_parallel_translation(&clean)
-        };
-        if let Some(line) = text
+        let lines: Vec<String> = clean
             .lines()
-            .map(str::trim)
-            .find(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("//") && !l.chars().all(|c| c == '\u{200D}'))
-        {
-            return Some(line.trim_start_matches('*').trim_end_matches('*').to_string());
+            .map(|l| l.trim().trim_start_matches('\u{200D}').trim())
+            .filter(|l| {
+                !l.is_empty()
+                    && !l.starts_with('#')
+                    && !l.starts_with("//")
+                    && !crate::core::lyric_filter::is_spacer_line(l)
+            })
+            .map(|l| l.trim_start_matches('*').trim_end_matches('*').to_string())
+            .collect();
+        let tamil = lines.iter().find(|l| crate::core::lyric_filter::is_tamil_line(l));
+        let latin = lines.iter().find(|l| !crate::core::lyric_filter::is_tamil_line(l));
+        let out: Vec<&str> = [tamil, latin].into_iter().flatten().map(String::as_str).collect();
+        if !out.is_empty() {
+            return Some(out.join("\n"));
         }
     }
     next_playlist_title.map(|title| format!("Nächstes: {title}"))

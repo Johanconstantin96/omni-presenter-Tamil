@@ -381,12 +381,12 @@ fn render_internal(
     let ref_layout_opt = if let Some(ref ref_str) = ref_text_opt {
         let ref_align = directives.ref_align.as_deref().unwrap_or("right");
         let ref_size_mult = match directives.ref_size.as_deref() {
-            Some("compact") | Some("small") | Some("pequeno") | Some("reduzido") => 0.70,
+            Some("compact") | Some("small") | Some("pequeno") | Some("reduzido") => 0.45,
             _ => 1.0, // Default: normal (same size as verse text)
         };
         let ref_theme = {
             let mut t = theme.clone();
-            t.font_size = (theme.font_size * ref_size_mult).clamp(16.0, 72.0);
+            t.font_size = (theme.font_size * ref_size_mult).clamp(14.0, 72.0);
             t.align_h = ref_align.to_string();
             t.options.wrap_text = true;
             t
