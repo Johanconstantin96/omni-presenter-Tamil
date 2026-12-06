@@ -2,7 +2,8 @@ use super::bible::{BibleTranslation, fold};
 
 /// Keep leading book numbers (`1 Samuel`) separate from chapter/verse numbers.
 pub fn split_reference(query: &str) -> (String, String) {
-    let folded = fold(query).replace(' ', "");
+    let normalized = crate::core::bible::normalize_reference_query(query);
+    let folded = fold(&normalized).replace(' ', "");
     let mut seen_letter = false;
     for (index, c) in folded.char_indices() {
         if c.is_alphabetic() {
@@ -34,13 +35,16 @@ fn book_keys(bible: &BibleTranslation, index: usize) -> Vec<String> {
             crate::core::bible_books::BOOK_NAMES_PT[index],
             crate::core::bible_books::BOOK_NAMES_EN[index],
             crate::core::bible_books::BOOK_NAMES_ES[index],
+            crate::core::bible_books::BOOK_NAMES_DE[index],
         ] {
             keys.push(fold(name).replace(' ', ""));
+            keys.push(fold(name).replace(". ", "").replace(' ', ""));
         }
         for abbrev in [
             crate::core::bible_books::BOOK_ABBREVS_PT[index],
             crate::core::bible_books::BOOK_ABBREVS_EN[index],
             crate::core::bible_books::BOOK_ABBREVS_ES[index],
+            crate::core::bible_books::BOOK_ABBREVS_DE[index],
         ] {
             keys.push(fold(abbrev).replace(' ', ""));
         }

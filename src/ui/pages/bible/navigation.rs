@@ -4,7 +4,7 @@ use crate::core::state::ControlPanelState;
 use crate::ui::components::{centered_horizontal, render_header_bar};
 use eframe::egui::{self, RichText, Stroke};
 use egui_phosphor::regular::{
-    BOOK_OPEN, CHURCH, FUNNEL, GEAR, LIST, MAGNIFYING_GLASS, SCROLL, SQUARES_FOUR, X,
+    BOOK_OPEN, CHURCH, FUNNEL, GEAR, LIST, SCROLL, SQUARES_FOUR, X,
 };
 
 use super::cards::cards_body;
@@ -24,26 +24,13 @@ pub fn render_bible_navigation(
     deck: &mut SlideDeck,
 ) {
     let theme = state.theme.clone();
+    // Thuthi: Suchfeld ist immer sichtbar; Strg+B/Lupe fokussieren nur noch das Feld.
+    if state.bible.show_search {
+        state.bible.show_search = false;
+        state.bible.search_focus = true;
+    }
     render_header_bar(ui, ContainerKind::Selection, "workspace-bible", &theme);
-    centered_horizontal(ui, "bible_navigation_toolbar", 144.0, |ui| {
-        let search_active = state.bible.show_search || !state.bible.search.is_empty();
-        if theme
-            .icon_button(
-                ui,
-                MAGNIFYING_GLASS,
-                crate::ui::i18n::text(ui, "workspace-floating-bible-search-or-enter-a-reference"),
-                search_active,
-                egui::vec2(28.0, 28.0),
-            )
-            .clicked()
-        {
-            if state.bible.show_search {
-                close_bible_search(state);
-            } else {
-                state.bible.show_search = true;
-                state.bible.search_focus = true;
-            }
-        }
+    centered_horizontal(ui, "bible_navigation_toolbar", 108.0, |ui| {
         let is_filter_active = state.bible.testament != 0;
         let filter_tooltip = match state.bible.testament {
             1 => format!("{}: {}", crate::ui::i18n::text(ui, "workspace-filter-books"), crate::ui::i18n::text(ui, "workspace-old-testament")),
@@ -116,23 +103,24 @@ pub fn render_bible_navigation(
     ui.add_space(8.0);
     version_bar(ui, state, &theme);
 
-    if !state.bible.show_search && !state.bible.search.is_empty() {
+    {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut state.bible.search)
-                    .hint_text(crate::ui::i18n::text(ui, "workspace-search-book-reference-or-text"))
+                    .hint_text("Buch, Stelle oder Text – z. B. Psalm 102:2")
                     .desired_width((ui.available_width() - 32.0).max(40.0)),
             );
             if state.bible.search_focus {
                 edit.request_focus();
                 state.bible.search_focus = false;
             }
-            if ui
-                .button(X)
-                .on_hover_text(crate::ui::i18n::text(ui, "workspace-clear-search"))
-                .clicked()
+            if !state.bible.search.is_empty()
+                && ui
+                    .button(X)
+                    .on_hover_text(crate::ui::i18n::text(ui, "workspace-clear-search"))
+                    .clicked()
             {
                 close_bible_search(state);
             }
@@ -159,7 +147,6 @@ pub fn render_bible_navigation(
             })
         });
         if let Some(text) = typed {
-            state.bible.show_search = true;
             state.bible.search = text;
             state.bible.search_key.clear();
             state.bible.suggestion_index = 0;

@@ -90,3 +90,15 @@ fn parallel_translation_sits_above_bottom_reference_and_strips_cleanly() {
     assert!(merged.contains("\u{200D}Also hat Gott die Welt geliebt"));
     assert_eq!(strip_parallel_translation(&merged), primary);
 }
+
+#[test]
+fn reference_query_accepts_space_slash_comma_and_dot() {
+    use crate::core::bible::normalize_reference_query;
+    assert_eq!(normalize_reference_query("Psalm 102 2"), "Psalm 102:2");
+    assert_eq!(normalize_reference_query("Psalm 102/2"), "Psalm 102:2");
+    assert_eq!(normalize_reference_query("Psalm 102,2"), "Psalm 102:2");
+    assert_eq!(normalize_reference_query("Psalm 102.2"), "Psalm 102.2");
+    assert_eq!(normalize_reference_query("1. Mose 3 15"), "1. Mose 3:15");
+    assert_eq!(normalize_reference_query("Psalm 23"), "Psalm 23");
+    assert_eq!(normalize_reference_query("Johannes 3 16-18"), "Johannes 3:16-18");
+}

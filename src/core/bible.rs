@@ -234,6 +234,8 @@ impl BibleTranslation {
     }
 
     pub fn reference(&self, query: &str) -> Option<(usize, usize, usize, usize)> {
+        let normalized = normalize_reference_query(query);
+        let query = normalized.as_str();
         let original = query.to_lowercase().replace(' ', "");
         let query = fold(query).replace(' ', "");
         let mut candidates: Vec<_> = self
@@ -254,14 +256,26 @@ impl BibleTranslation {
                     ),
                 ];
                 if index < 66 {
-                    for name in [BOOK_NAMES_PT[index], BOOK_NAMES_EN[index], BOOK_NAMES_ES[index]] {
+                    let de_plain = crate::core::bible_books::BOOK_NAMES_DE[index].replace(". ", "");
+                    for name in [
+                        BOOK_NAMES_PT[index],
+                        BOOK_NAMES_EN[index],
+                        BOOK_NAMES_ES[index],
+                        crate::core::bible_books::BOOK_NAMES_DE[index],
+                        de_plain.as_str(),
+                    ] {
                         v.push((
                             index,
                             fold(name).replace(' ', ""),
                             original.starts_with(&name.to_lowercase().replace(' ', "")),
                         ));
                     }
-                    for abbrev in [BOOK_ABBREVS_PT[index], BOOK_ABBREVS_EN[index], BOOK_ABBREVS_ES[index]] {
+                    for abbrev in [
+                        BOOK_ABBREVS_PT[index],
+                        BOOK_ABBREVS_EN[index],
+                        BOOK_ABBREVS_ES[index],
+                        crate::core::bible_books::BOOK_ABBREVS_DE[index],
+                    ] {
                         v.push((
                             index,
                             fold(abbrev).replace(' ', ""),
@@ -306,6 +320,34 @@ impl BibleTranslation {
         }
         None
     }
+}
+
+/// Thuthi: Stellenangaben vereinheitlichen. „Psalm 102 2“, „Psalm 102/2“, „Psalm 102,2“ und
+/// „Psalm 102.2“ werden zu „Psalm 102:2“.
+pub fn normalize_reference_query(query: &str) -> String {
+    let replaced: String = query
+        .chars()
+        .map(|c| if c == '/' || c == ',' { ':' } else { c })
+        .collect();
+    let tokens: Vec<&str> = replaced.split_whitespace().collect();
+    let Some(last_word) = tokens.iter().rposition(|t| t.chars().any(char::is_alphabetic)) else {
+        return replaced.trim().to_string();
+    };
+    let numbers = &tokens[last_word + 1..];
+    let is_num = |t: &str| !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '–');
+    let mut out = tokens[..=last_word].join(" ");
+    match numbers {
+        [chapter, verse] if is_num(chapter) && is_num(verse) => {
+            out.push_str(&format!(" {chapter}:{verse}"));
+        }
+        rest => {
+            for t in rest {
+                out.push(' ');
+                out.push_str(t);
+            }
+        }
+    }
+    out
 }
 
 #[derive(Clone, Debug)]
