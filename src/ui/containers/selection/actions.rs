@@ -181,6 +181,17 @@ pub(super) fn finish_import(state: &mut ControlPanelState, db: Option<&AppDb>, p
         let path = crate::core::preferences::store_app_file(&path, "Medien")
             .unwrap_or_else(|_| path.to_string_lossy().into_owned());
         let file_type = MediaItem::detect_type(&path);
+        // Dieselbe Datei nicht doppelt in die Bibliothek aufnehmen.
+        if state.media_items.iter().any(|item| item.file_path == path)
+            || db.is_some_and(|db| {
+                db.get_all_media_items()
+                    .unwrap_or_default()
+                    .iter()
+                    .any(|item| item.file_path == path)
+            })
+        {
+            continue;
+        }
         if let Some(db) = db {
             if let Err(error) = db.add_media_item(title, &path, file_type, folder) {
                 state.notify(
