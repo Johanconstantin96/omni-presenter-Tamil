@@ -964,6 +964,10 @@ pub fn next_new_year() -> (u64, i32) {
     use chrono::{Datelike, TimeZone};
     let now = chrono::Local::now();
     let year = now.year() + 1;
+    // Thuthi-Test: THUTHI_SILVESTER_TEST=<Sekunden> lässt „Mitternacht“ kurz nach dem Start kommen.
+    if let Some(secs) = std::env::var("THUTHI_SILVESTER_TEST").ok().and_then(|v| v.trim().parse::<u64>().ok()) {
+        return ((now.timestamp_millis().max(0) as u64) + secs * 1000, year);
+    }
     let ms = chrono::Local
         .with_ymd_and_hms(year, 1, 1, 0, 0, 0)
         .single()

@@ -33,6 +33,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$dir/Bibeln" | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/omni-presenter.exe $dir/
           Copy-Item packaging/aradhanai/START.bat $dir/
+          Copy-Item packaging/aradhanai/Silvester-Test.bat $dir/
           if (Test-Path packaging/aradhanai/Bibeln) { Copy-Item packaging/aradhanai/Bibeln/* "$dir/Bibeln/" }
           Copy-Item LICENSE $dir/LICENSE.txt
           Copy-Item assets/logo.ico $dir/thuthi.ico
