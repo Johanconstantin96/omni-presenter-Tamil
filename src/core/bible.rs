@@ -234,6 +234,10 @@ impl BibleTranslation {
     }
 
     pub fn reference(&self, query: &str) -> Option<(usize, usize, usize, usize)> {
+        self.reference_inner(query, true)
+    }
+
+    fn reference_inner(&self, query: &str, allow_prefix: bool) -> Option<(usize, usize, usize, usize)> {
         let normalized = normalize_reference_query(query);
         let query = normalized.as_str();
         let original = query.to_lowercase().replace(' ', "");
@@ -295,8 +299,9 @@ impl BibleTranslation {
             })
             .collect();
         candidates.sort_by_key(|(_, name, exact)| std::cmp::Reverse((name.len(), *exact)));
-        for (book, name, _) in candidates {
-            let Some(numbers) = query.strip_prefix(&name) else {
+        for (book, name, _) in &candidates {
+            let book = *book;
+            let Some(numbers) = query.strip_prefix(name.as_str()) else {
                 continue;
             };
             let mut parts = numbers.split([':', '.']);
@@ -318,7 +323,37 @@ impl BibleTranslation {
                 return Some((book, chapter, start, end));
             }
         }
-        None
+
+        // Thuthi: angefangene Buchnamen akzeptieren, wenn sie eindeutig sind („4mo“, „4mos 3“,
+        // „offenb 21“). Ohne Kapitel → Kapitel 1, Vers 1.
+        if !allow_prefix {
+            return None;
+        }
+        let split = query
+            .char_indices()
+            .filter(|(_, c)| c.is_alphabetic())
+            .map(|(i, c)| i + c.len_utf8())
+            .last()?;
+        let (book_part, numbers) = query.split_at(split);
+        if book_part.is_empty() {
+            return None;
+        }
+        let mut books: Vec<usize> = candidates
+            .iter()
+            .filter(|(_, name, _)| !name.is_empty() && name.starts_with(book_part))
+            .map(|(b, _, _)| *b)
+            .collect();
+        books.sort_unstable();
+        books.dedup();
+        let [book] = books.as_slice() else {
+            return None;
+        };
+        let canonical = fold(&self.books[*book].name).replace(' ', "");
+        if canonical.is_empty() {
+            return None;
+        }
+        let numbers = if numbers.trim_matches([':', '.']).is_empty() { "1" } else { numbers };
+        self.reference_inner(&format!("{canonical}{numbers}"), false)
     }
 }
 

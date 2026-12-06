@@ -120,3 +120,20 @@ fn parallel_translation_on_top_keeps_reference_at_bottom() {
     assert_eq!(lines.last(), Some(&"Johannes 3:16"));
     assert_eq!(strip_parallel_translation(&merged), primary);
 }
+
+#[test]
+fn reference_accepts_unique_book_prefix() {
+    use crate::core::bible::{BibleBook, BibleTranslation};
+    let book = |name: &str, abbrev: &str| BibleBook {
+        name: name.into(),
+        abbrev: abbrev.into(),
+        chapters: vec![vec!["a".into(), "b".into(), "c".into()]; 3],
+    };
+    let mut books: Vec<BibleBook> = (0..66).map(|i| book(&format!("Buch{i}"), &format!("b{i}"))).collect();
+    books[3] = book("4. Mose", "4Mo");
+    books[65] = book("Offenbarung", "Offb");
+    let bible = BibleTranslation { id: "T".into(), name: "Test".into(), books };
+    assert_eq!(bible.reference("4mo"), Some((3, 1, 1, 1)));
+    assert_eq!(bible.reference("4mos 2"), Some((3, 2, 1, 1)));
+    assert_eq!(bible.reference("offenb 3 2"), Some((65, 3, 2, 2)));
+}
