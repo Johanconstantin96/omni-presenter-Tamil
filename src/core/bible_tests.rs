@@ -137,3 +137,15 @@ fn reference_accepts_unique_book_prefix() {
     assert_eq!(bible.reference("4mos 2"), Some((3, 2, 1, 1)));
     assert_eq!(bible.reference("offenb 3 2"), Some((65, 3, 2, 2)));
 }
+
+#[test]
+fn tamil_ov_is_bundled_default_parallel() {
+    use crate::core::bible::{BibleLibrary, DEFAULT_PARALLEL_BIBLE};
+    assert_eq!(DEFAULT_PARALLEL_BIBLE, "OV1957");
+    let lib = BibleLibrary::default();
+    let ov = lib.get("OV1957").expect("Tamil O.V. fehlt");
+    assert_eq!(ov.books.len(), 66);
+    let john = &ov.books[42].chapters[0][0];
+    assert!(john.contains("தேவனாயிருந்தது"), "{john}");
+    assert!(lib.get("IRVTAM").is_none(), "IRV darf nicht mehr gebündelt sein");
+}

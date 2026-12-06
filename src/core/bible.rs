@@ -401,7 +401,7 @@ include!(concat!(env!("OUT_DIR"), "/bible_assets.rs"));
 
 /// Thuthi: Deutsch als Hauptbibel (Navigation/Textvorschau), Tamil als zweite Sprache oben.
 pub const DEFAULT_BIBLE: &str = "SCH1951";
-pub const DEFAULT_PARALLEL_BIBLE: &str = "IRVTAM";
+pub const DEFAULT_PARALLEL_BIBLE: &str = "OV1957";
 
 pub fn default_for_language(language: crate::core::i18n::Language) -> &'static str {
     match language {

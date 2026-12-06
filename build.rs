@@ -18,6 +18,7 @@ struct IndexVersion {
 
 #[derive(Clone, Debug)]
 struct BibleFileEntry {
+    dir: &'static str,
     file_name: String,
     stem: String,
     id: String,
@@ -165,6 +166,10 @@ fn main() {
                     {
                         return None;
                     }
+                    // Thuthi: IRV-Tamil (schreibt „யெகோவா“) nicht mitliefern; stattdessen Tamil O.V.
+                    if stem == "ta_irvtam" && env::var("OMNI_ALL_BIBLES").is_err() {
+                        return None;
+                    }
                     let is_pt = stem.starts_with("pt_");
                     let id = if let Some((lang, rest)) = stem.split_once('_') {
                         if (2..=4).contains(&lang.len())
@@ -189,6 +194,7 @@ fn main() {
                             }
                         });
                     Some(BibleFileEntry {
+                        dir: "assets/bible-source/json",
                         file_name: name,
                         stem,
                         id,
@@ -200,6 +206,21 @@ fn main() {
                 .collect()
         })
         .unwrap_or_default();
+
+    // Thuthi: zusätzliche Bibeln aus assets/bible-extra (Tamil O.V. 1957, gemeinfrei in Indien).
+    let extra = manifest.join("assets/bible-extra");
+    println!("cargo:rerun-if-changed={}", extra.display());
+    if extra.join("ta_ov1957.json").is_file() {
+        entries.push(BibleFileEntry {
+            dir: "assets/bible-extra",
+            file_name: "ta_ov1957.json".into(),
+            stem: "ta_ov1957".into(),
+            id: "OV1957".into(),
+            name: "Tamil O.V. (பழைய திருப்புதல், 1957)".into(),
+            language: localize_language("Tamil").to_string(),
+            is_pt: false,
+        });
+    }
 
     // Sort entries: Portuguese first (prioritizing common ones), then others by language and name
     let pt_priority = |id: &str| -> usize {
@@ -258,8 +279,8 @@ fn main() {
     output.push_str("pub static BUNDLED_BIBLES: &[(&str, &[u8])] = &[\n");
     for entry in &entries {
         output.push_str(&format!(
-            "    (\"{}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/assets/bible-source/json/{}\"))),\n",
-            entry.stem, entry.file_name
+            "    (\"{}\", include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/{}/{}\"))),\n",
+            entry.stem, entry.dir, entry.file_name
         ));
     }
     output.push_str("];\n\n");

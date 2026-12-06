@@ -909,6 +909,22 @@ impl AppSettings {
             self.bible_settings.reference_size = crate::core::bible::BibleReferenceSize::Compact;
             self.aradhanai_bible_defaults = 3;
         }
+        // Thuthi: v4 = Tamil O.V. 1957 statt IRV (IRV wird nicht mehr mitgeliefert).
+        if self.aradhanai_bible_defaults == 3 {
+            let swap = |v: &mut String| {
+                if v.eq_ignore_ascii_case("IRVTAM") {
+                    *v = crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string();
+                }
+            };
+            swap(&mut self.bible_settings.parallel_version);
+            for service in &mut self.services {
+                swap(&mut service.bible_version);
+                for s in &mut service.bible_shortcuts {
+                    swap(s);
+                }
+            }
+            self.aradhanai_bible_defaults = 4;
+        }
         // Alte portugiesische Standardnamen aus früheren Versionen eindeutschen.
         for op in &mut self.operators {
             if op.name == "Operador principal" {
