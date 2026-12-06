@@ -884,7 +884,8 @@ impl AppSettings {
                 service.event_date = Some(date);
             }
         }
-        if self.aradhanai_bible_defaults < 1 {
+        // Thuthi: v2 = Navigation/Textvorschau deutsch, auf der Folie Tamil oben, Deutsch unten.
+        if self.aradhanai_bible_defaults < 2 {
             // Bibel: Tamil oben, Deutsch darunter als Standard.
             for service in &mut self.services {
                 service.bible_version = crate::core::bible::DEFAULT_BIBLE.to_string();
@@ -894,7 +895,8 @@ impl AppSettings {
                 ];
             }
             self.bible_settings.parallel_version = crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string();
-            self.aradhanai_bible_defaults = 1;
+            self.bible_settings.parallel_on_top = true;
+            self.aradhanai_bible_defaults = 2;
         }
         // Alte portugiesische Standardnamen aus früheren Versionen eindeutschen.
         for op in &mut self.operators {

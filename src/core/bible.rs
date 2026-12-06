@@ -364,9 +364,9 @@ pub struct BibleLibrary {
 
 include!(concat!(env!("OUT_DIR"), "/bible_assets.rs"));
 
-pub const DEFAULT_BIBLE: &str = "IRVTAM";
-/// Aradhanai: Deutsch als zweite Sprache unter Tamil.
-pub const DEFAULT_PARALLEL_BIBLE: &str = "SCH1951";
+/// Thuthi: Deutsch als Hauptbibel (Navigation/Textvorschau), Tamil als zweite Sprache oben.
+pub const DEFAULT_BIBLE: &str = "SCH1951";
+pub const DEFAULT_PARALLEL_BIBLE: &str = "IRVTAM";
 
 pub fn default_for_language(language: crate::core::i18n::Language) -> &'static str {
     match language {
@@ -868,6 +868,10 @@ pub struct BibleSettings {
     /// (leer = aus). Nur Ausgänge ohne Liedtext-Filter und ohne Green Key zeigen sie.
     #[serde(default)]
     pub parallel_version: String,
+    /// Thuthi: zweite Übersetzung über der Hauptbibel anzeigen (z. B. Tamil oben, Deutsch unten,
+    /// während Navigation und Textvorschau deutsch bleiben).
+    #[serde(default = "crate::core::bible_split::default_true")]
+    pub parallel_on_top: bool,
 }
 
 /// Aradhanai: Zeilen der zweiten Bibel-Übersetzung beginnen mit diesem unsichtbaren
@@ -903,6 +907,28 @@ pub fn merge_parallel_translation(
         block.push('\n');
         block.push(PARALLEL_MARK);
         block.push_str(line);
+    }
+    if settings.parallel_on_top {
+        // Block vor den Haupttext setzen: hinter Steuerzeilen (//…) und einer Stellenangabe oben.
+        let lines: Vec<&str> = primary_content.trim_end().lines().collect();
+        let mut insert_at = lines.iter().take_while(|l| l.starts_with("//")).count();
+        if has_reference
+            && settings.reference_position == BibleReferencePosition::Top
+            && insert_at < lines.len()
+        {
+            insert_at += 1;
+        }
+        let mut top_block = String::new();
+        for line in secondary_body.lines() {
+            top_block.push(PARALLEL_MARK);
+            top_block.push_str(line);
+            top_block.push('\n');
+        }
+        top_block.push(PARALLEL_MARK);
+        let mut out: Vec<String> = lines[..insert_at].iter().map(|l| l.to_string()).collect();
+        out.push(top_block);
+        out.extend(lines[insert_at..].iter().map(|l| l.to_string()));
+        return out.join("\n");
     }
     let ref_at_bottom = has_reference
         && matches!(
@@ -944,6 +970,7 @@ impl Default for BibleSettings {
             one_verse_per_slide: false,
             range_number_only: true,
             parallel_version: DEFAULT_PARALLEL_BIBLE.to_string(),
+            parallel_on_top: true,
         }
     }
 }

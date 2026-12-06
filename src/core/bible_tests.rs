@@ -82,6 +82,7 @@ fn parallel_translation_sits_above_bottom_reference_and_strips_cleanly() {
         BibleReferencePosition, BibleSettings, merge_parallel_translation, strip_parallel_translation,
     };
     let mut settings = BibleSettings::default();
+    settings.parallel_on_top = false;
     settings.reference_position = BibleReferencePosition::BelowVerse;
     let primary = "//ref-pos: below\nதேவன் உலகத்தில் அன்புகூர்ந்தார்\nயோவான் 3:16";
     let merged = merge_parallel_translation(&settings, primary, true, "Also hat Gott die Welt geliebt");
@@ -101,4 +102,21 @@ fn reference_query_accepts_space_slash_comma_and_dot() {
     assert_eq!(normalize_reference_query("1. Mose 3 15"), "1. Mose 3:15");
     assert_eq!(normalize_reference_query("Psalm 23"), "Psalm 23");
     assert_eq!(normalize_reference_query("Johannes 3 16-18"), "Johannes 3:16-18");
+}
+
+#[test]
+fn parallel_translation_on_top_keeps_reference_at_bottom() {
+    use crate::core::bible::{
+        BibleReferencePosition, BibleSettings, merge_parallel_translation, strip_parallel_translation,
+    };
+    let mut settings = BibleSettings::default();
+    settings.parallel_on_top = true;
+    settings.reference_position = BibleReferencePosition::BelowVerse;
+    let primary = "//ref-pos: below\nAlso hat Gott die Welt geliebt\nJohannes 3:16";
+    let merged = merge_parallel_translation(&settings, primary, true, "தேவன் அன்புகூர்ந்தார்");
+    let lines: Vec<&str> = merged.lines().collect();
+    assert_eq!(lines[0], "//ref-pos: below");
+    assert_eq!(lines[1], "\u{200D}தேவன் அன்புகூர்ந்தார்");
+    assert_eq!(lines.last(), Some(&"Johannes 3:16"));
+    assert_eq!(strip_parallel_translation(&merged), primary);
 }

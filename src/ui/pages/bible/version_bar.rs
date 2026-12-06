@@ -248,6 +248,17 @@ pub(super) fn version_bar(
                             state.settings.bible_settings.parallel_version = choice;
                             state.bible.preview_key.clear();
                         }
+                        if !state.settings.bible_settings.parallel_version.is_empty() {
+                            let mut on_top = state.settings.bible_settings.parallel_on_top;
+                            if ui
+                                .checkbox(&mut on_top, RichText::new("oben").size(11.0))
+                                .on_hover_text("2. Sprache über der Hauptbibel anzeigen")
+                                .changed()
+                            {
+                                state.settings.bible_settings.parallel_on_top = on_top;
+                                state.bible.preview_key.clear();
+                            }
+                        }
                     });
                 });
         });
