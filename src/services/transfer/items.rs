@@ -80,6 +80,9 @@ pub struct PlaylistPackage {
     /// Aradhanai: mitgelieferte Schriftdateien (Zip-Einträge).
     #[serde(default)]
     pub font_files: Vec<String>,
+    /// Thuthi: Design pro Agenda-Eintrag (Eintrags-ID → Design-ID).
+    #[serde(default)]
+    pub item_designs: HashMap<String, String>,
 }
 
 #[derive(Clone, Debug)]
@@ -288,6 +291,18 @@ pub fn export_playlist(
         media_files,
         asset_files,
         font_files: font_payloads.iter().map(|(entry, _)| entry.clone()).collect(),
+        item_designs: db
+            .load_settings()
+            .ok()
+            .flatten()
+            .map(|settings| {
+                settings
+                    .agenda_item_designs
+                    .into_iter()
+                    .filter(|(id, _)| items.iter().any(|item| &item.id == id))
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
 
     // Always use a clean ZIP for playlist packages to ensure uniform handling
@@ -605,6 +620,10 @@ fn import_playlist_package(
     }
 
     // 6. Update state playlist
+    for (item_id, theme_id) in &package.item_designs {
+        state.settings.agenda_item_designs.insert(item_id.clone(), theme_id.clone());
+    }
+    state.design_item_key = None;
     state.playlist = updated_items;
     state.capture_profiles();
     let _ = db.save_settings(&state.settings);

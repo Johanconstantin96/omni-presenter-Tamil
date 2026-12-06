@@ -208,6 +208,8 @@ pub struct ControlPanelState {
     pub themes: Vec<PresentationTheme>,
     pub selected_theme_index: usize,
     pub live_theme_id: String,
+    /// Thuthi: zuletzt gesehene Vorschau (für Design pro Element).
+    pub design_item_key: Option<u64>,
     pub live_theme_index: usize,
 
     // Playlist state
@@ -359,6 +361,7 @@ impl Default for ControlPanelState {
             themes: PresentationTheme::default_themes(),
             selected_theme_index: 0,
             live_theme_id: "obsidian_pro".to_owned(),
+            design_item_key: None,
             live_theme_index: 0,
 
             playlist: Vec::new(),
@@ -805,6 +808,49 @@ impl ControlPanelState {
 
     pub fn active_theme(&self) -> &PresentationTheme {
         self.live_theme()
+    }
+
+    /// Thuthi: Agenda-Eintrag, der gerade in der Vorschau ist (gleicher Titel wie die Vorschau).
+    pub fn previewed_agenda_item_id(&self, preview_title: &str) -> Option<String> {
+        let item = self.playlist.get(self.selected_playlist_index?)?;
+        (item.title == preview_title).then(|| item.id.clone())
+    }
+
+    /// Thuthi: Jedes Element hat sein eigenes Design. Wechselt die Vorschau, wird das Design
+    /// des Agenda-Eintrags gewählt – sonst immer Schwarz.
+    pub fn sync_item_design(&mut self, preview_title: &str, preview_text: &str) {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        preview_title.hash(&mut hasher);
+        preview_text.hash(&mut hasher);
+        self.selected_playlist_index.hash(&mut hasher);
+        let key = hasher.finish();
+        if self.design_item_key == Some(key) {
+            return;
+        }
+        self.design_item_key = Some(key);
+        let wanted = self
+            .previewed_agenda_item_id(preview_title)
+            .and_then(|id| self.settings.agenda_item_designs.get(&id).cloned())
+            .unwrap_or_else(|| "aradhanai_black".to_string());
+        if let Some(index) = self.themes.iter().position(|t| t.id == wanted) {
+            self.selected_theme_index = index;
+        }
+    }
+
+    /// Thuthi: gewähltes Design dem Agenda-Eintrag in der Vorschau merken.
+    pub fn remember_item_design(&mut self, preview_title: &str) {
+        let Some(theme) = self.themes.get(self.selected_theme_index) else {
+            return;
+        };
+        let theme_id = theme.id.clone();
+        if let Some(item_id) = self.previewed_agenda_item_id(preview_title) {
+            if theme_id == "aradhanai_black" {
+                self.settings.agenda_item_designs.remove(&item_id);
+            } else {
+                self.settings.agenda_item_designs.insert(item_id, theme_id);
+            }
+        }
     }
 
     pub fn apply_theme_to_live(&mut self) {

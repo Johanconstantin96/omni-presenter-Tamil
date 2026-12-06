@@ -651,6 +651,9 @@ pub struct AppSettings {
     /// Aradhanai: Ausgänge mit Uhr (oben links) und nächster Zeile (unten rechts), z. B. Stageview.
     #[serde(default)]
     pub stage_info_monitors: Vec<String>,
+    /// Thuthi: Design pro Agenda-Eintrag (Eintrags-ID → Design-ID). Ohne Eintrag gilt Schwarz.
+    #[serde(default)]
+    pub agenda_item_designs: std::collections::HashMap<String, String>,
     /// Aradhanai: Breite des linken Felds im Lied-Editor (0 = automatisch).
     #[serde(default)]
     pub editor_sidebar_width: f32,
@@ -716,6 +719,7 @@ impl Default for AppSettings {
             chroma_monitors: Vec::new(),
             stage_info_monitors: Vec::new(),
             editor_sidebar_width: 0.0,
+            agenda_item_designs: std::collections::HashMap::new(),
             aradhanai_settings_version: 3,
             aradhanai_bible_defaults: 0,
             physical_background: PhysicalBackground::default(),

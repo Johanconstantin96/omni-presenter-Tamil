@@ -463,3 +463,34 @@ fn playlist_song_uses_edited_library_text() {
     item.preview(&mut app.slide_deck).unwrap();
     assert!(app.slide_deck.raw_text().contains("Neuer Text"));
 }
+
+#[test]
+fn item_design_is_per_agenda_item_and_defaults_to_black() {
+    use crate::core::models::{PlaylistItem, PlaylistItemKind, PresentationTheme};
+    let mut state = crate::core::state::ControlPanelState::default();
+    state.themes = PresentationTheme::aradhanai_plain_themes();
+    let white = state.themes.iter().position(|t| t.id == "aradhanai_white").unwrap();
+    let black = state.themes.iter().position(|t| t.id == "aradhanai_black").unwrap();
+    let item = |id: &str, title: &str| PlaylistItem {
+        id: id.into(),
+        title: title.into(),
+        subtitle: String::new(),
+        kind: PlaylistItemKind::Text,
+        played: false,
+        content: String::new(),
+    };
+    state.playlist = vec![item("t1", "Ansage"), item("s1", "Lied A")];
+
+    state.selected_playlist_index = Some(0);
+    state.sync_item_design("Ansage", "Text");
+    state.selected_theme_index = white;
+    state.remember_item_design("Ansage");
+
+    state.selected_playlist_index = Some(1);
+    state.sync_item_design("Lied A", "Strophe");
+    assert_eq!(state.selected_theme_index, black);
+
+    state.selected_playlist_index = Some(0);
+    state.sync_item_design("Ansage", "Text");
+    assert_eq!(state.selected_theme_index, white);
+}

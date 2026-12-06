@@ -469,6 +469,10 @@ pub(crate) fn live_theme_control(
     if let Some(idx) = selected_theme {
         state.selected_theme_index = idx;
         state.apply_theme_to_live();
+        if let Some(deck) = slide_deck.as_deref() {
+            let title = deck.title().to_string();
+            state.remember_item_design(&title);
+        }
         if let Some(deck) = slide_deck {
             if let Some(scene) = &mut deck.live_design
                 && !scene.overlay
