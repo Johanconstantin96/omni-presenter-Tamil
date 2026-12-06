@@ -17,6 +17,7 @@ pub mod media_info;
 pub mod lrclib;
 pub mod player;
 pub mod plugins;
+pub mod process;
 #[cfg(test)]
 mod media_tests;
 pub mod monitor;

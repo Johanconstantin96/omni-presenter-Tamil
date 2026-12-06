@@ -252,7 +252,7 @@ impl AudioPlayer {
             ));
         }
 
-        let mut child = std::process::Command::new("ffmpeg")
+        let mut child = crate::services::process::hidden("ffmpeg")
             .args([
                 "-nostdin",
                 "-v",

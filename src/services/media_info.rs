@@ -1,5 +1,4 @@
 use std::path::Path;
-use std::process::Command;
 
 #[derive(Clone, Debug, Default)]
 pub struct MediaDetails {
@@ -127,7 +126,7 @@ pub fn probe_media_details(path_str: &str) -> MediaDetails {
     }
 
     // Use ffprobe for video/audio
-    let output = Command::new("ffprobe")
+    let output = crate::services::process::hidden("ffprobe")
         .args([
             "-v",
             "error",

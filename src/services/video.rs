@@ -6,7 +6,7 @@ use eframe::egui::{self, Color32, Rect};
 use std::{
     collections::HashMap,
     io::Read,
-    process::{Command, Stdio},
+    process::Stdio,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -83,7 +83,7 @@ fn start(path: String, options: VideoOptions, ctx: egui::Context) -> Arc<Shared>
     std::thread::spawn(move || {
         let result = (|| -> Result<(), String> {
             let stream_path = crate::services::web_video::resolve_video_stream(&path);
-            let metadata = Command::new("ffprobe")
+            let metadata = crate::services::process::hidden("ffprobe")
                 .args([
                     "-v",
                     "error",
@@ -127,7 +127,7 @@ fn start(path: String, options: VideoOptions, ctx: egui::Context) -> Arc<Shared>
             let speed = options.speed.clamp(0.1, 4.0);
             let effective_fps = (native_fps * speed).clamp(0.5, 120.0);
             let frame_interval = Duration::from_secs_f64(1.0 / effective_fps as f64);
-            let mut command = Command::new("ffmpeg");
+            let mut command = crate::services::process::hidden("ffmpeg");
             command.args([
                 "-nostdin",
                 "-v",
@@ -241,7 +241,7 @@ pub fn status(ctx: &egui::Context, path: &str, options: &VideoOptions) -> String
 
 pub fn probe_duration(path: &str) -> Option<f32> {
     let stream_path = crate::services::web_video::resolve_video_stream(path);
-    let output = Command::new("ffprobe")
+    let output = crate::services::process::hidden("ffprobe")
         .args([
             "-v",
             "error",
@@ -355,6 +355,103 @@ pub fn prepare(ctx: &egui::Context, theme: &PresentationTheme) -> bool {
     ready
 }
 
+/// Breite, unter der nur ein Standbild statt des laufenden Videos gezeigt wird.
+const POSTER_MAX_WIDTH: f32 = 260.0;
+
+type PosterCache = Arc<Mutex<HashMap<String, PosterState>>>;
+
+enum PosterState {
+    Loading,
+    Ready(Arc<egui::ColorImage>, Option<egui::TextureHandle>),
+    Failed,
+}
+
+fn poster_cache(ctx: &egui::Context) -> PosterCache {
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_insert_with(egui::Id::unique("thuthi_video_posters"), || {
+            Arc::new(Mutex::new(HashMap::new()))
+        })
+        .clone()
+    })
+}
+
+/// Erstes Bild (nach 1 s) eines Videos als kleines Standbild, einmal pro Datei erzeugt.
+fn paint_poster(painter: &egui::Painter, rect: Rect, path: &str, radius: f32) {
+    let ctx = painter.ctx().clone();
+    let cache = poster_cache(&ctx);
+    let mut map = cache.lock().unwrap();
+    match map.get_mut(path) {
+        None => {
+            map.insert(path.to_owned(), PosterState::Loading);
+            let cache = cache.clone();
+            let path = path.to_owned();
+            std::thread::spawn(move || {
+                let stream = crate::services::web_video::resolve_video_stream(&path);
+                let run = |seek: &str| {
+                    crate::services::process::hidden("ffmpeg")
+                        .args(["-nostdin", "-v", "error", "-ss", seek, "-i"])
+                        .arg(&stream)
+                        .args([
+                            "-frames:v", "1", "-vf", "scale=320:-2", "-f", "image2pipe",
+                            "-vcodec", "png", "pipe:1",
+                        ])
+                        .stderr(Stdio::null())
+                        .output()
+                        .ok()
+                        .filter(|o| o.status.success() && !o.stdout.is_empty())
+                };
+                let state = run("1")
+                    .or_else(|| run("0"))
+                    .and_then(|o| image::load_from_memory(&o.stdout).ok())
+                    .map(|img| {
+                        let rgba = img.into_rgba8();
+                        let size = [rgba.width() as usize, rgba.height() as usize];
+                        PosterState::Ready(
+                            Arc::new(egui::ColorImage::from_rgba_unmultiplied(size, &rgba)),
+                            None,
+                        )
+                    })
+                    .unwrap_or(PosterState::Failed);
+                cache.lock().unwrap().insert(path, state);
+                ctx.request_repaint();
+            });
+        }
+        Some(PosterState::Ready(image, texture)) => {
+            let texture = texture.get_or_insert_with(|| {
+                ctx.load_texture(format!("poster:{path}"), image.clone(), egui::TextureOptions::LINEAR)
+            });
+            let aspect = texture.size()[0] as f32 / texture.size()[1].max(1) as f32;
+            let target_aspect = rect.width() / rect.height().max(1.0);
+            let mut uv = Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+            if aspect > target_aspect {
+                let fraction = target_aspect / aspect;
+                uv.min.x = (1.0 - fraction) * 0.5;
+                uv.max.x = 1.0 - uv.min.x;
+            } else {
+                let fraction = aspect / target_aspect;
+                uv.min.y = (1.0 - fraction) * 0.5;
+                uv.max.y = 1.0 - uv.min.y;
+            }
+            crate::render::paint_textured_rounded_rect(
+                &painter.with_clip_rect(painter.clip_rect().intersect(rect)),
+                rect,
+                uv,
+                texture.id(),
+                radius,
+                Color32::WHITE,
+            );
+            // kleines Play-Dreieck unten rechts als Hinweis „Video“
+            let tip = rect.right_bottom() - egui::vec2(6.0, 6.0);
+            painter.add(egui::Shape::convex_polygon(
+                vec![tip - egui::vec2(8.0, 9.0), tip - egui::vec2(8.0, 0.0), tip - egui::vec2(0.0, 4.5)],
+                Color32::from_white_alpha(210),
+                egui::Stroke::NONE,
+            ));
+        }
+        Some(PosterState::Loading) | Some(PosterState::Failed) => {}
+    }
+}
+
 pub fn paint_video(
     painter: &egui::Painter,
     rect: Rect,
@@ -376,7 +473,11 @@ pub fn paint_video(
     let cache = cache(painter.ctx());
     let mut cache = cache.lock().unwrap();
     let key = key(path, options);
-    if !cache.contains_key(&key) && rect.width() < 60.0 {
+    // Thuthi: kleine Vorschauen (Designauswahl, Folienkacheln) starten keinen eigenen
+    // Decoder, sondern zeigen ein Standbild – sonst laufen dutzende ffmpeg-Prozesse.
+    if !cache.contains_key(&key) && rect.width() < POSTER_MAX_WIDTH {
+        drop(cache);
+        paint_poster(painter, rect, path, radius);
         return;
     }
     let entry = ensure_entry(&mut cache, painter.ctx(), path, options);
@@ -511,6 +612,7 @@ pub fn is_finished(ctx: &egui::Context, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
     #[test]
     fn ffmpeg_decodes_moving_frames_off_the_ui_thread() {
         if Command::new("ffmpeg")

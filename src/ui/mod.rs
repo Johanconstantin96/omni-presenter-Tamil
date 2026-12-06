@@ -465,7 +465,7 @@ pub fn open_browser_url(ctx: &egui::Context, url: &str) {
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+        let _ = crate::services::process::hidden("cmd").args(["/C", "start", "", url]).spawn();
     }
 }
 

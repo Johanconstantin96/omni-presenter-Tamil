@@ -195,7 +195,7 @@ pub fn audio_path(path: &str) -> Result<String, String> {
     std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
     let target = directory.join(format!("{:x}.wav", hash.finish()));
     if !target.exists() {
-        let output = std::process::Command::new("ffmpeg")
+        let output = crate::services::process::hidden("ffmpeg")
             .args([
                 "-nostdin",
                 "-y",

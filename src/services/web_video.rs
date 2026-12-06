@@ -4,7 +4,6 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    process::Command,
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -43,7 +42,7 @@ pub fn resolve_video_stream(url_or_path: &str) -> String {
         return trimmed.to_string();
     };
 
-    let output = Command::new(&ytdlp)
+    let output = crate::services::process::hidden(&ytdlp)
         .args([
             "--no-playlist",
             "-g",
@@ -80,7 +79,7 @@ pub fn fetch_web_video_title(url: &str) -> Result<String, String> {
         "yt-dlp wurde nicht gefunden. Bitte installiere yt-dlp.".to_string()
     })?;
 
-    let output = Command::new(&ytdlp)
+    let output = crate::services::process::hidden(&ytdlp)
         .args([
             "--no-playlist",
             "--print",
@@ -122,7 +121,7 @@ pub fn is_valid_web_url(url: &str) -> bool {
 /// Finds the yt-dlp binary on the system.
 pub fn find_ytdlp_binary() -> Option<PathBuf> {
     for candidate in ["yt-dlp", "/usr/bin/yt-dlp", "/usr/local/bin/yt-dlp"] {
-        if let Ok(output) = Command::new(candidate).arg("--version").output() {
+        if let Ok(output) = crate::services::process::hidden(candidate).arg("--version").output() {
             if output.status.success() {
                 return Some(PathBuf::from(candidate));
             }
@@ -152,7 +151,7 @@ pub fn download_web_video(
 
     let output_template = "web_media/%(title).80s [%(id)s].%(ext)s";
 
-    let output = Command::new(&ytdlp)
+    let output = crate::services::process::hidden(&ytdlp)
         .args([
             "--no-playlist",
             "--no-simulate",

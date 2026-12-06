@@ -103,7 +103,7 @@ pub fn detect_os_wallpaper() -> Option<String> {
     #[cfg(target_os = "windows")]
     {
         // Read registry key for current wallpaper
-        if let Ok(output) = std::process::Command::new("reg")
+        if let Ok(output) = crate::services::process::hidden("reg")
             .args(["query", "HKCU\\Control Panel\\Desktop", "/v", "Wallpaper"])
             .output()
             && output.status.success()
