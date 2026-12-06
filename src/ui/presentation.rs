@@ -265,7 +265,7 @@ impl PresentationView {
                                     &presentation,
                                     content_rect,
                                     &foreground,
-                                    egui::Id::NULL.with("physical_design_transition"),
+                                    egui::Id::NULL.with("physical_design_transition").with(viewport_id),
                                     animate,
                                 );
                             } else {
@@ -274,7 +274,7 @@ impl PresentationView {
                                     content_rect,
                                     design,
                                     themes,
-                                    egui::Id::NULL.with("physical_design_transition"),
+                                    egui::Id::NULL.with("physical_design_transition").with(viewport_id),
                                     animate,
                                 );
                             }
@@ -284,7 +284,7 @@ impl PresentationView {
                                 content_rect,
                                 theme,
                                 content_text,
-                                egui::Id::NULL.with("physical_slide_transition"),
+                                egui::Id::NULL.with("physical_slide_transition").with(viewport_id),
                                 animate,
                             );
                         }
@@ -293,7 +293,7 @@ impl PresentationView {
                                 &presentation,
                                 content_rect,
                                 overlay,
-                                egui::Id::NULL.with("physical_overlay_transition"),
+                                egui::Id::NULL.with("physical_overlay_transition").with(viewport_id),
                                 animate,
                             );
                         }
