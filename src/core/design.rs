@@ -972,7 +972,7 @@ pub fn next_new_year() -> (u64, i32) {
     (ms, year)
 }
 
-/// Thuthi: fertige Designs „Uhr“ und „Silvester-Countdown“ (schwarzer Hintergrund).
+/// Thuthi: fertige Designs „Uhr“ (schwarz) und „Silvester-Countdown“ (Nachthimmel mit Feuerwerk).
 pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
     let base = |id: &str, name: &str| DesignDocument {
         id: id.into(),
@@ -994,22 +994,27 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
     clock.layers.push(time);
 
     let (target, year) = next_new_year();
+    let gold = [255, 214, 102, 255];
     let mut silvester = base("thuthi_silvester", "Silvester-Countdown");
-    let mut small_clock = DesignLayer::new(LayerContent::Clock { seconds: true, date: false });
+    // Nachthimmel mit goldenen Lichtern und Feuerwerk (render/design/festive.rs).
+    silvester.background_mode = "silvester".into();
+    silvester.background = [10, 12, 34, 255];
+
+    let mut small_clock = DesignLayer::new(LayerContent::Clock { seconds: false, date: false });
     small_clock.name = "Uhrzeit".into();
-    small_clock.rect = [0.05, 0.08, 0.90, 0.14];
-    small_clock.font_size = 64.0;
+    small_clock.rect = [0.05, 0.06, 0.90, 0.10];
+    small_clock.font_size = 48.0;
     small_clock.set_font_weight(500);
-    small_clock.color = [203, 213, 225, 255];
+    small_clock.color = [226, 232, 240, 220];
     small_clock.align = "center".into();
     silvester.layers.push(small_clock);
 
     let mut label = DesignLayer::new(LayerContent::Text(format!("Noch bis {year}")));
     label.name = "Überschrift".into();
-    label.rect = [0.05, 0.28, 0.90, 0.10];
-    label.font_size = 44.0;
-    label.set_font_weight(600);
-    label.color = [250, 204, 21, 255];
+    label.rect = [0.05, 0.24, 0.90, 0.12];
+    label.font_size = 64.0;
+    label.set_font_weight(700);
+    label.color = gold;
     label.align = "center".into();
     silvester.layers.push(label);
 
@@ -1017,15 +1022,15 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
         duration_secs: 0,
         remaining_ms: 0,
         started_at: None,
-        finished_text: format!("Frohes neues Jahr {year}!\nபுத்தாண்டு வாழ்த்துக்கள்!"),
+        finished_text: format!("Happy New Year\n{year}"),
         auto_start: true,
         target_unix_ms: Some(target),
     }));
     countdown.name = "Countdown".into();
-    countdown.rect = [0.04, 0.40, 0.92, 0.42];
-    countdown.font_size = 170.0;
+    countdown.rect = [0.04, 0.38, 0.92, 0.46];
+    countdown.font_size = 190.0;
     countdown.set_font_weight(800);
-    countdown.color = [255, 255, 255, 255];
+    countdown.color = gold;
     countdown.align = "center".into();
     silvester.layers.push(countdown);
 

@@ -522,6 +522,22 @@ fn silvester_countdown_counts_to_target_and_shows_greeting() {
     let designs = thuthi_clock_designs();
     assert!(designs.iter().any(|d| d.id == "thuthi_silvester"));
     assert!(designs.iter().any(|d| d.id == "thuthi_uhr"));
+    // festlich: Nachthimmel mit Feuerwerk; ab Mitternacht nur noch „Happy New Year“
+    let silvester = designs.iter().find(|d| d.id == "thuthi_silvester").unwrap();
+    assert_eq!(silvester.background_mode, crate::render::design::festive::MODE);
+    let target = crate::render::design::festive::target(silvester).unwrap();
+    let before = crate::render::design::festive::foreground(silvester, target - 1_000);
+    assert_eq!(before.layers.len(), 3);
+    let after = crate::render::design::festive::foreground(silvester, target + 1_000);
+    assert_eq!(after.layers.len(), 1);
+    assert!(after.layers[0].content.text_at(target + 1_000).unwrap().starts_with("Happy New Year"));
+    // Zeichnen vor und nach Mitternacht darf nicht abstürzen
+    let ctx = egui::Context::default();
+    let _ = ctx.run_ui(Default::default(), |ui| {
+        let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0));
+        crate::render::design::festive::paint(ui.painter(), rect, target - 5_000, Some(target));
+        crate::render::design::festive::paint(ui.painter(), rect, target + 5_000, Some(target));
+    });
 }
 
 #[test]

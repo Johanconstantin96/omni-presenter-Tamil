@@ -1,5 +1,6 @@
 //! Native scenes use cached layer textures and GPU blending. The CPU raster is
 //! retained for optional PNG exports and contexts without a GPU renderer.
+pub mod festive;
 mod gpu;
 mod raster;
 mod sprites;
@@ -151,6 +152,13 @@ pub fn paint_themed(
     scene: &DesignDocument,
     themes: &[crate::core::models::PresentationTheme],
 ) {
+    // Thuthi: festlicher Silvester-Hintergrund mit Feuerwerk.
+    if scene.background_mode == festive::MODE {
+        let now = now_ms();
+        festive::paint(painter, rect, now, festive::target(scene));
+        paint(painter, rect, &festive::foreground(scene, now));
+        return;
+    }
     let is_dynamic = scene.is_dynamic();
     if is_dynamic {
         painter
