@@ -448,4 +448,96 @@ fn bundle_external_files(state: &mut crate::core::state::ControlPanelState, db: 
     if !moved.is_empty() {
         let _ = db.save_settings(&state.settings);
     }
+    scan_app_folders(state, db);
+}
+
+/// Thuthi: Dateien, die im Explorer in „Medien“ oder „Hintergruende“ gelegt wurden, beim Start
+/// automatisch übernehmen: Medien landen in der Bibliothek, Bilder/Videos in „Hintergruende“
+/// werden zu Designs (Schrift wie „Schwarz“).
+fn scan_app_folders(state: &mut crate::core::state::ControlPanelState, db: &AppDb) {
+    let root = crate::core::preferences::app_dir();
+    let list = |sub: &str| -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir(root.join(sub)) else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = entries
+            .flatten()
+            .filter(|e| e.path().is_file())
+            .map(|e| format!("{sub}/{}", e.file_name().to_string_lossy()))
+            .collect();
+        names.sort();
+        names
+    };
+    let norm = |p: &str| p.trim().replace('\\', "/");
+
+    // Medien
+    let known: Vec<String> = db
+        .get_all_media_items()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| norm(&m.file_path))
+        .collect();
+    for rel in list("Medien") {
+        let file_type = crate::core::models::MediaItem::detect_type(&rel);
+        if file_type == "other" || known.contains(&rel) {
+            continue;
+        }
+        let title = std::path::Path::new(&rel)
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let _ = db.add_media_item(&title, &rel, file_type, "");
+    }
+
+    // Hintergründe
+    let used: Vec<String> = state
+        .themes
+        .iter()
+        .flat_map(|t| [norm(&t.bg_image_path), norm(&t.options.video.path)])
+        .collect();
+    let base = state
+        .themes
+        .iter()
+        .find(|t| t.id == "aradhanai_black")
+        .cloned()
+        .unwrap_or_else(|| crate::core::models::PresentationTheme::aradhanai_plain_themes().remove(0));
+    for rel in list("Hintergruende") {
+        let lower = rel.to_lowercase();
+        let is_image = [".png", ".jpg", ".jpeg", ".webp", ".bmp"].iter().any(|e| lower.ends_with(e));
+        let is_video = [".mp4", ".webm", ".mov", ".mkv"].iter().any(|e| lower.ends_with(e));
+        if !(is_image || is_video) || used.contains(&rel) {
+            continue;
+        }
+        let mut theme = base.clone();
+        let stem = std::path::Path::new(&rel)
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let hash = {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            rel.hash(&mut h);
+            h.finish()
+        };
+        theme.id = format!("custom_bg_file_{hash:x}");
+        if state.themes.iter().any(|t| t.id == theme.id) {
+            continue;
+        }
+        theme.name = stem;
+        theme.is_favorite = false;
+        theme.text_color = eframe::egui::Color32::WHITE;
+        theme.outline_enabled = true;
+        theme.outline_color = eframe::egui::Color32::BLACK;
+        theme.outline_width = theme.outline_width.max(2.0);
+        if is_video {
+            theme.bg_type = "video".into();
+            theme.options.video.path = rel;
+        } else {
+            theme.bg_type = "image".into();
+            theme.bg_image_path = rel;
+        }
+        if db.save_theme(&theme).is_ok() {
+            state.themes.push(theme);
+        }
+    }
 }
