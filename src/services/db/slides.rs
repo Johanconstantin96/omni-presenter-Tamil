@@ -6,10 +6,22 @@ impl SlideDeck {
     pub fn save_current_song_text(&self, db: Option<&AppDb>) -> rusqlite::Result<()> {
         if self.is_song()
             && let Some(db) = db
-            && let Some(song) = self.current_song()
-            && let Some(id) = song.id
         {
-            db.update_song(id, &song.title, &song.artist, &song.text)?;
+            // Thuthi: Lied auch finden, wenn es über die Agenda (Kopie) geladen wurde.
+            let title = self.title().trim();
+            let id = self
+                .current_song()
+                .filter(|s| s.title.trim() == title)
+                .and_then(|s| s.id)
+                .or_else(|| {
+                    self.library()
+                        .iter()
+                        .find(|s| s.title.trim() == title)
+                        .and_then(|s| s.id)
+                });
+            if let Some(id) = id {
+                db.update_song(id, self.title().trim(), self.artist(), self.raw_text())?;
+            }
         }
         Ok(())
     }

@@ -42,6 +42,11 @@ impl PlaylistItem {
                 .library()
                 .iter()
                 .position(|song| song.title == self.title && song.artist == self.subtitle)
+                .or_else(|| {
+                    deck.library()
+                        .iter()
+                        .position(|song| song.title.trim() == self.title.trim())
+                })
             {
                 deck.preview_song(index);
                 return Ok(());

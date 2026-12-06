@@ -1017,36 +1017,42 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
     let original_title = state.song_editor.original_title.trim().to_owned();
     if let Some(app_db) = db {
         // Zuerst das Lied, das geöffnet wurde (auch wenn der Titel geändert wurde).
+        // Titel ohne Leerzeichen am Rand vergleichen (importierte Titel haben oft welche).
         let existing_id = slide_deck
             .library()
             .iter()
-            .find(|s| !original_title.is_empty() && s.title == original_title)
+            .find(|s| !original_title.is_empty() && s.title.trim() == original_title)
             .and_then(|s| s.id)
             .or_else(|| {
-                app_db
-                    .search_songs(&title)
-                    .unwrap_or_default()
-                    .into_iter()
-                    .find(|s| s.title == title)
+                slide_deck
+                    .library()
+                    .iter()
+                    .find(|s| s.title.trim() == title)
                     .and_then(|s| s.id)
             });
-        if let Some(id) = existing_id {
-            let _ = app_db.update_song_full(
+        let result = if let Some(id) = existing_id {
+            app_db.update_song_full(
                 id,
                 &title,
                 &artist,
                 &state.song_editor.text,
                 &state.song_editor.folder,
                 &state.song_editor.tags,
-            );
+            )
         } else {
-            let _ = app_db.add_song_full(
-                &title,
-                &artist,
-                &state.song_editor.text,
-                &state.song_editor.folder,
-                &state.song_editor.tags,
-            );
+            app_db
+                .add_song_full(
+                    &title,
+                    &artist,
+                    &state.song_editor.text,
+                    &state.song_editor.folder,
+                    &state.song_editor.tags,
+                )
+                .map(|_| ())
+        };
+        match result {
+            Ok(()) => state.notify(format!("„{title}“ gespeichert.")),
+            Err(error) => state.notify(format!("Speichern fehlgeschlagen: {error}")),
         }
         if let Some(id) = app_db
             .search_songs(&title)
@@ -1058,7 +1064,7 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
             let _ = app_db.set_song_versions(id, &state.song_editor.linked_versions);
         }
         slide_deck.reload_from_db(app_db);
-        if let Some(idx) = slide_deck.library().iter().position(|s| s.title == title) {
+        if let Some(idx) = slide_deck.library().iter().position(|s| s.title.trim() == title) {
             let is_live = slide_deck.is_previewing_live_song();
             let cur_preview_idx = slide_deck.preview_slide_index();
             slide_deck.select_song(idx);
@@ -1083,8 +1089,8 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
         if item.kind != crate::core::models::PlaylistItemKind::Song {
             continue;
         }
-        let same_song = item.title == title
-            || (!original_title.is_empty() && item.title == original_title);
+        let same_song = item.title.trim() == title
+            || (!original_title.is_empty() && item.title.trim() == original_title);
         if same_song {
             if !item.content.is_empty() {
                 item.content = state.song_editor.text.clone();

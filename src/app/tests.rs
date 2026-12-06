@@ -521,3 +521,14 @@ fn silvester_countdown_counts_to_target_and_shows_greeting() {
     assert!(designs.iter().any(|d| d.id == "thuthi_silvester"));
     assert!(designs.iter().any(|d| d.id == "thuthi_uhr"));
 }
+
+#[test]
+fn strophe_edit_keeps_first_stanza_without_title_slide() {
+    let mut deck = SlideDeck::new("#*Strophe\nA1\n\n#*Refrain\nR1\n\nB1");
+    deck.set_is_song(true);
+    let first = deck.slides().len().saturating_sub(3);
+    deck.update_slide_text(first + 2, "B1 neu");
+    assert!(deck.raw_text().contains("A1"));
+    assert!(deck.raw_text().contains("R1"));
+    assert!(deck.raw_text().contains("B1 neu"));
+}

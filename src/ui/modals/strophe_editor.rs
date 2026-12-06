@@ -179,6 +179,23 @@ pub fn render_strophe_editor_modal(
             state.notify(state.settings.language.format("workspace-could-not-save", &[("error", &error.to_string())]));
             return;
         }
+        // Agenda-Einträge und Bibliothek auf den neuen Stand bringen.
+        let title = slide_deck.title().trim().to_string();
+        let text = slide_deck.raw_text().to_string();
+        for item in &mut state.playlist {
+            if item.kind == crate::core::models::PlaylistItemKind::Song
+                && item.title.trim() == title
+                && !item.content.is_empty()
+            {
+                item.content = text.clone();
+            }
+        }
+        if let Some(db) = db {
+            let preview = slide_deck.preview_slide_index();
+            slide_deck.reload_from_db(db);
+            slide_deck.select_preview_slide(preview);
+        }
+        state.notify(format!("„{title}“ gespeichert."));
         state.strophe_editor.open = false;
     } else if should_cancel {
         state.strophe_editor.open = false;

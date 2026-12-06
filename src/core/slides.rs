@@ -648,13 +648,32 @@ impl SlideDeck {
 
     pub fn update_slide_text(&mut self, index: usize, new_text: &str) {
         if index < self.slides.len() {
-            self.slides[index] = new_text.trim_end().to_string();
-            if self.is_song {
-                if self.slides.len() > 1 {
-                    self.raw_text = self.slides[1..].join("\n\n");
-                }
+            let new_text = new_text.trim_end().to_string();
+            // Thuthi: nur den passenden Block im Originaltext ersetzen (Bezeichnungen, Leerzeilen
+            // und eine evtl. fehlende Titelfolie bleiben erhalten).
+            let mut blocks: Vec<String> = self
+                .raw_text
+                .split("\n\n")
+                .map(|b| b.to_string())
+                .filter(|b| !b.trim().is_empty())
+                .collect();
+            let offset = if self.slides.len() == blocks.len() + 1 {
+                Some(1)
+            } else if self.slides.len() == blocks.len() {
+                Some(0)
             } else {
-                self.raw_text = self.slides.join("\n\n");
+                None
+            };
+            self.slides[index] = new_text.clone();
+            match offset {
+                Some(off) if index >= off && index - off < blocks.len() => {
+                    blocks[index - off] = new_text;
+                    self.raw_text = blocks.join("\n\n");
+                }
+                _ => {
+                    let start = usize::from(self.is_song && self.slides.len() > blocks.len());
+                    self.raw_text = self.slides[start.min(self.slides.len())..].join("\n\n");
+                }
             }
             if self.is_previewing_live_song() {
                 self.live_slides = self.slides.clone();
@@ -666,6 +685,7 @@ impl SlideDeck {
     fn sync_current_song_text(&mut self) {
         if self.is_song
             && let Some(song) = self.library.get_mut(self.selected_song_index)
+            && song.title.trim() == self.title.trim()
         {
             song.text = self.raw_text.clone();
         }
