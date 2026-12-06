@@ -986,6 +986,11 @@ impl AppSettings {
                 && p.bible_layout.root.contains(ContainerKind::Player)
                 && p.bible_layout.root.remove_leaf(ContainerKind::Player)
             {}
+            // Thuthi: Design wird oben gewählt – Designs-Bereich auch auf der Bibelseite entfernen.
+            while matches!(p.bible_layout.root, crate::core::layout::LayoutNode::Split { .. })
+                && p.bible_layout.root.contains(ContainerKind::Themes)
+                && p.bible_layout.root.remove_leaf(ContainerKind::Themes)
+            {}
             if !p.chat_layout.root.contains(ContainerKind::ChatChannels)
                 || !p.chat_layout.root.contains(ContainerKind::ChatMessages)
             {
