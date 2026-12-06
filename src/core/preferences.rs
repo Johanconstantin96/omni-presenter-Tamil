@@ -1142,14 +1142,25 @@ pub static CHROMA_BACKGROUND: PhysicalBackground = PhysicalBackground::Color { r
 
 /// Design für Green-Key-Ausgänge: einfarbig grün, weiße Schrift mit schwarzer
 /// Kontur, Text im unteren Drittel (wie eine Bauchbinde im Livestream).
-/// Kopiert ein Hintergrundbild nach `<App-Ordner>/Hintergruende/` und gibt den relativen
-/// Pfad zurück. Existiert schon eine gleichnamige Datei mit anderem Inhalt, wird nummeriert.
-pub fn store_background_file(source: &std::path::Path) -> Result<String, String> {
-    let base = std::env::current_exe()
+/// Thuthi: Ordner der App (portabel – alles liegt hier gebündelt).
+pub fn app_dir() -> std::path::PathBuf {
+    std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-        .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let dir = base.join("Hintergruende");
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+}
+
+/// Thuthi: Kopiert eine Datei in `<App-Ordner>/<subdir>/` und gibt den relativen Pfad zurück.
+/// Liegt sie schon im App-Ordner, wird nur der relative Pfad geliefert. Gleicher Name mit
+/// anderem Inhalt → nummeriert.
+pub fn store_app_file(source: &std::path::Path, subdir: &str) -> Result<String, String> {
+    let base = app_dir();
+    if let (Ok(src), Ok(root)) = (source.canonicalize(), base.canonicalize())
+        && let Ok(rel) = src.strip_prefix(&root)
+    {
+        return Ok(rel.to_string_lossy().replace('\\', "/"));
+    }
+    let dir = base.join(subdir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file_name = source
         .file_name()
@@ -1173,7 +1184,27 @@ pub fn store_background_file(source: &std::path::Path) -> Result<String, String>
         name = format!("{stem} ({n}).{ext}");
         n += 1;
     }
-    Ok(format!("Hintergruende/{name}"))
+    Ok(format!("{subdir}/{name}"))
+}
+
+/// Kopiert ein Hintergrundbild nach `<App-Ordner>/Hintergruende/`.
+pub fn store_background_file(source: &std::path::Path) -> Result<String, String> {
+    store_app_file(source, "Hintergruende")
+}
+
+/// Thuthi: Pfad in den App-Ordner holen, wenn er außerhalb liegt und die Datei existiert.
+/// Gibt den neuen (relativen) Pfad zurück, sonst `None`.
+pub fn bundle_path(path: &str, subdir: &str) -> Option<String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() || trimmed.contains("://") {
+        return None;
+    }
+    let p = std::path::Path::new(trimmed);
+    if !p.is_absolute() || !p.is_file() {
+        return None;
+    }
+    let stored = store_app_file(p, subdir).ok()?;
+    (stored != trimmed).then_some(stored)
 }
 
 /// Relative Medienpfade (z. B. `Hintergruende/bild.jpg`) gegen den App-Ordner auflösen.

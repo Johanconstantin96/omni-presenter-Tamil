@@ -145,6 +145,16 @@ impl AppDb {
         Ok(conn.last_insert_rowid())
     }
 
+    /// Thuthi: Dateipfad eines Mediums ändern (z. B. nach dem Bündeln in den App-Ordner).
+    pub fn update_media_path(&self, id: i64, file_path: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE media_items SET file_path = ?1 WHERE id = ?2;",
+            params![file_path, id],
+        )?;
+        Ok(())
+    }
+
     pub fn move_media_to_folder(&self, id: i64, folder: &str) -> Result<()> {
         self.move_media_items_to_folder(&[id], folder)
     }

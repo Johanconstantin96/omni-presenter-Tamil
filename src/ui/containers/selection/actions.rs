@@ -177,7 +177,9 @@ pub(super) fn finish_import(state: &mut ControlPanelState, db: Option<&AppDb>, p
             .file_stem()
             .and_then(|name| name.to_str())
             .unwrap_or_else(|| language.text("workspace-media"));
-        let path = path.to_string_lossy();
+        // Thuthi: Medien in den App-Ordner kopieren (alles gebündelt, portabel).
+        let path = crate::core::preferences::store_app_file(&path, "Medien")
+            .unwrap_or_else(|_| path.to_string_lossy().into_owned());
         let file_type = MediaItem::detect_type(&path);
         if let Some(db) = db {
             if let Err(error) = db.add_media_item(title, &path, file_type, folder) {

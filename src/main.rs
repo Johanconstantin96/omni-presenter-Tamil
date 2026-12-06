@@ -36,6 +36,17 @@ fn main() -> eframe::Result {
     if !file_args.is_empty() && services::ipc::send_paths_to_running_instance(&file_args) {
         return Ok(());
     }
+    // Thuthi (portabel): immer im App-Ordner arbeiten – Datenbank, Hintergründe, Medien,
+    // Schriften liegen dort gebündelt, relative Pfade funktionieren so überall.
+    #[cfg(windows)]
+    let file_args: Vec<std::path::PathBuf> = {
+        let absolute: Vec<_> = file_args
+            .into_iter()
+            .map(|p| p.canonicalize().unwrap_or(p))
+            .collect();
+        let _ = std::env::set_current_dir(core::preferences::app_dir());
+        absolute
+    };
 
     let native_options = native_options();
     let app = match PresentationApp::open_workspace("omni-presenter.db") {

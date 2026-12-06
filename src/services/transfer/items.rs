@@ -605,23 +605,31 @@ fn import_playlist_package(
     // 5. Extract media files if bundled
     let mut updated_items = package.items.clone();
     if let Some(archive) = archive.as_mut() {
-        let media_dir = db
-            .transfer_directory()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join("imported-media");
+        // Thuthi: Medien aus der Agenda landen im App-Ordner unter „Medien“.
+        let media_dir = crate::core::preferences::app_dir().join("Medien");
         let _ = std::fs::create_dir_all(&media_dir);
 
         for (entry_name, _orig_path) in &package.media_files {
             if let Ok(mut entry) = archive.by_name(entry_name) {
                 let file_name = entry_name.rsplit('/').next().unwrap_or("media.bin");
                 let dest = media_dir.join(file_name);
-                if let Ok(mut out) = File::create(&dest) {
-                    let _ = std::io::copy(&mut entry, &mut out);
+                let relative = format!("Medien/{file_name}");
+                let written = dest.exists() || File::create(&dest).map(|mut out| std::io::copy(&mut entry, &mut out)).is_ok();
+                if written {
+                    let dest = PathBuf::from(&relative);
                     let title = file_name
                         .rsplit_once('.')
                         .map(|(s, _)| s)
                         .unwrap_or(file_name);
-                    let _ = db.add_media_item(title, dest.to_string_lossy().as_ref(), "media", "");
+                    let known = db
+                        .get_all_media_items()
+                        .unwrap_or_default()
+                        .iter()
+                        .any(|m| m.file_path == relative);
+                    if !known {
+                        let file_type = crate::core::models::MediaItem::detect_type(&relative);
+                        let _ = db.add_media_item(title, &relative, file_type, "");
+                    }
 
                     // Update playlist items that match this entry or original path
                     for item in &mut updated_items {

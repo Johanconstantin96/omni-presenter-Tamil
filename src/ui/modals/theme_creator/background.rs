@@ -322,7 +322,10 @@ pub(super) fn background_tab(ui: &mut egui::Ui, state: &mut ControlPanelState) -
                         Ok(rfd::FileDialog::new()
                             .add_filter(filter, &["png", "jpg", "jpeg", "webp"])
                             .pick_file()
-                            .map(|file| file.to_string_lossy().into_owned()))
+                            .map(|file| {
+                                crate::core::preferences::store_app_file(&file, "Hintergruende")
+                                    .unwrap_or_else(|_| file.to_string_lossy().into_owned())
+                            }))
                     });
                     ui.ctx().data_mut(|data| data.insert_temp(img_picker_id, task));
                 }
@@ -375,7 +378,10 @@ pub(super) fn background_tab(ui: &mut egui::Ui, state: &mut ControlPanelState) -
                         Ok(rfd::FileDialog::new()
                             .add_filter(filter, &["mp4", "webm"])
                             .pick_file()
-                            .map(|file| file.to_string_lossy().into_owned()))
+                            .map(|file| {
+                                crate::core::preferences::store_app_file(&file, "Hintergruende")
+                                    .unwrap_or_else(|_| file.to_string_lossy().into_owned())
+                            }))
                     });
                     ui.ctx().data_mut(|data| data.insert_temp(vid_picker_id, task));
                 }

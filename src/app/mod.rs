@@ -123,6 +123,10 @@ impl PresentationApp {
                 ));
             }
         }
+        // Thuthi: externe Dateien (Hintergründe, Medien, Logo) in den App-Ordner holen,
+        // damit nur ein Ordner kopiert werden muss.
+        bundle_external_files(&mut control_state, &db);
+
         // Aradhanai v2: Zeilen nie automatisch umbrechen, sondern Schrift so groß
         // wie möglich an die Folie anpassen (Modus „Anpassen“), auf allen Designs.
         if control_state.settings.aradhanai_settings_version < 2 {
@@ -375,5 +379,73 @@ impl eframe::App for PresentationApp {
         self.draw_toast(&ctx, &theme);
         crate::ui::pages::chat::render_chat_notice(&ctx, &mut self.control_state);
         crate::ui::components::drag_drop::paint_preview(&ctx, &theme);
+    }
+}
+
+/// Thuthi: Alles, was noch außerhalb des App-Ordners liegt und existiert, hineinkopieren und
+/// auf relative Pfade umstellen (Designs, Medienbibliothek, Agenda-Einträge, Logo).
+fn bundle_external_files(state: &mut crate::core::state::ControlPanelState, db: &AppDb) {
+    use crate::core::preferences::bundle_path;
+    use std::collections::HashMap;
+    let mut moved: HashMap<String, String> = HashMap::new();
+
+    for theme in &mut state.themes {
+        let mut changed = false;
+        if let Some(new) = bundle_path(&theme.bg_image_path, "Hintergruende") {
+            moved.insert(theme.bg_image_path.clone(), new.clone());
+            theme.bg_image_path = new;
+            changed = true;
+        }
+        if let Some(new) = bundle_path(&theme.options.video.path, "Hintergruende") {
+            moved.insert(theme.options.video.path.clone(), new.clone());
+            theme.options.video.path = new;
+            changed = true;
+        }
+        if changed {
+            let _ = db.save_theme(theme);
+        }
+    }
+
+    if let Ok(items) = db.get_all_media_items() {
+        for item in items {
+            if let (Some(id), Some(new)) = (item.id, bundle_path(&item.file_path, "Medien")) {
+                let _ = db.update_media_path(id, &new);
+                moved.insert(item.file_path.clone(), new);
+            }
+        }
+    }
+
+    let fix = |content: &mut String, moved: &mut HashMap<String, String>| {
+        if let Some(new) = moved.get(content.as_str()) {
+            *content = new.clone();
+        } else if let Some(new) = bundle_path(content, "Medien") {
+            moved.insert(content.clone(), new.clone());
+            *content = new;
+        }
+    };
+    for item in &mut state.playlist {
+        if item.kind == crate::core::models::PlaylistItemKind::Media {
+            fix(&mut item.content, &mut moved);
+        }
+    }
+    for service in &mut state.settings.services {
+        for item in &mut service.playlist {
+            if item.kind == crate::core::models::PlaylistItemKind::Media {
+                fix(&mut item.content, &mut moved);
+            }
+        }
+        for session in &mut service.sessions {
+            for item in &mut session.playlist {
+                if item.kind == crate::core::models::PlaylistItemKind::Media {
+                    fix(&mut item.content, &mut moved);
+                }
+            }
+        }
+    }
+    if let Some(new) = bundle_path(&state.settings.logo_path, "Medien") {
+        state.settings.logo_path = new;
+    }
+    if !moved.is_empty() {
+        let _ = db.save_settings(&state.settings);
     }
 }

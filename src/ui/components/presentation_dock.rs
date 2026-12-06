@@ -971,10 +971,8 @@ pub(crate) fn live_icon_controls(
                 .add_filter("Bild", &["png", "jpg", "jpeg"])
                 .pick_file()
             {
-                let cwd = std::env::current_dir().ok();
-                let stored = cwd
-                    .and_then(|dir| path.strip_prefix(dir).ok().map(|p| p.to_string_lossy().to_string()))
-                    .unwrap_or_else(|| path.to_string_lossy().to_string());
+                let stored = crate::core::preferences::store_app_file(&path, "Medien")
+                    .unwrap_or_else(|_| path.to_string_lossy().to_string());
                 state.settings.logo_path = stored;
                 state.settings.logo_visible = true;
             }
