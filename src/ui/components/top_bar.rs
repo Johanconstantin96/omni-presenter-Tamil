@@ -347,9 +347,8 @@ pub fn render_top_bar(
             let _ = screen_count;
             super::presentation_dock::live_icon_controls(ui, state, slide_deck);
 
-            if operator_pill(ui, &tokens, operator_avatar.as_deref(), &operator_name) {
-                state.show_profile_picker_modal = true;
-            }
+            // Thuthi: nur ein Benutzer – kein Bediener-Knopf.
+            let _ = (&operator_avatar, &operator_name);
         });
 
         if let Some((ids, target, after)) = reorder { crate::core::interaction::move_items(&mut state.quick_bar.items, &ids, &target, after, |item| &item.id); }
@@ -562,7 +561,8 @@ fn options_cluster_width(
     let count_text = if running { screen_count.to_string() } else { "0".to_string() };
     let web_w = PILL_PAD * 2.0 + PILL_ICON_W + PILL_GAP + label_width(ui, &count_text);
 
-    let mut width = operator_w + PILL_GAP_X + web_w + PILL_GAP_X;
+    let _ = operator_w;
+    let mut width = web_w + PILL_GAP_X;
     if show_controls {
         width += 28.0 + PILL_GAP_X;
     }
@@ -693,6 +693,7 @@ fn screens_pill(
         .clicked()
 }
 
+#[allow(dead_code)]
 fn operator_pill(
     ui: &mut egui::Ui,
     tokens: &AppTheme,

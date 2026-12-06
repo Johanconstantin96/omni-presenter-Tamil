@@ -13,7 +13,7 @@ use crate::ui::components::{
 use eframe::egui::{self, RichText, Vec2};
 use egui_phosphor::regular::{
     ARROW_DOWN, ARROW_UP, BOOK_OPEN, CHECK_CIRCLE, CIRCLE, CLOCK,
-    EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
+    EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MINUS_CIRCLE, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
     VIDEO,
 };
 
@@ -34,7 +34,7 @@ pub fn render_playlist_column(
     // Botões embaixo da barra de título (centralizados)
     // Thuthi Presenter: Agenda ist nur eine Übersicht – speichern, öffnen, leeren.
     let mut clear_requested = false;
-    centered_horizontal(ui, "playlist_toolbar", 120.0, |ui| {
+    centered_horizontal(ui, "playlist_toolbar", 160.0, |ui| {
         if toolbar_icon_button(ui, FLOPPY_DISK, "Agenda speichern", &theme).clicked() {
             super::playlist_transfer::save_agenda(state, db, ui.ctx());
         }
@@ -45,6 +45,20 @@ pub fn render_playlist_column(
                 .pick_file()
         {
             state.pending_file_imports.push(path);
+        }
+        if toolbar_icon_button(ui, MINUS_CIRCLE, "Aus der Agenda entfernen (ausgewählte Einträge)", &theme).clicked() {
+            if !state.playlist_selection.selected.is_empty() {
+                state.playlist.retain(|it| !state.playlist_selection.selected.contains(&it.id));
+                state.playlist_selection.clear();
+                state.selected_playlist_index = None;
+            } else if let Some(idx) = state.selected_playlist_index
+                && idx < state.playlist.len()
+            {
+                state.playlist.remove(idx);
+                state.selected_playlist_index = None;
+            } else {
+                state.notify("Erst einen Eintrag in der Agenda anklicken.");
+            }
         }
         if toolbar_icon_button(ui, TRASH, "Agenda leeren", &theme).clicked() {
             clear_requested = true;
