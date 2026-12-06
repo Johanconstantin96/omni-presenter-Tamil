@@ -5,6 +5,7 @@ use crate::core::state::ControlPanelState;
 use crate::services::db::AppDb;
 use eframe::egui;
 
+mod book_grid;
 mod cards;
 mod helpers;
 mod import;

@@ -4,10 +4,9 @@ use crate::core::state::ControlPanelState;
 use crate::ui::components::{centered_horizontal, render_header_bar};
 use eframe::egui::{self, RichText, Stroke};
 use egui_phosphor::regular::{
-    BOOK_OPEN, CHURCH, FUNNEL, GEAR, LIST, SCROLL, SQUARES_FOUR, X,
+    BOOK_OPEN, CHURCH, FUNNEL, GEAR, SCROLL, X,
 };
 
-use super::cards::cards_body;
 use super::search::{close_bible_search, matching_books, prepare_search, split_reference};
 use super::selection::{select_reference, sync_preview};
 use super::version_bar::version_bar;
@@ -30,7 +29,7 @@ pub fn render_bible_navigation(
         state.bible.search_focus = true;
     }
     render_header_bar(ui, ContainerKind::Selection, "workspace-bible", &theme);
-    centered_horizontal(ui, "bible_navigation_toolbar", 108.0, |ui| {
+    centered_horizontal(ui, "bible_navigation_toolbar", 72.0, |ui| {
         let is_filter_active = state.bible.testament != 0;
         let filter_tooltip = match state.bible.testament {
             1 => format!("{}: {}", crate::ui::i18n::text(ui, "workspace-filter-books"), crate::ui::i18n::text(ui, "workspace-old-testament")),
@@ -72,19 +71,6 @@ pub fn render_bible_navigation(
                 }
             }
         });
-        let cards = state.bible.cards_layout;
-        let (icon, tooltip) = if cards {
-            (LIST, crate::ui::i18n::text(ui, "workspace-list-layout"))
-        } else {
-            (SQUARES_FOUR, crate::ui::i18n::text(ui, "workspace-card-layout"))
-        };
-        if state
-            .theme
-            .icon_button(ui, icon, tooltip, cards, egui::vec2(28.0, 28.0))
-            .clicked()
-        {
-            toggle_layout(state);
-        }
         let settings_active = state.bible.show_settings;
         if state
             .theme
@@ -291,11 +277,6 @@ pub fn render_bible_navigation(
             }
         }
 
-    if state.bible.cards_layout {
-        cards_body(ui, state, deck, &theme);
-        sync_preview(state, deck, false);
-        return;
-    }
     let bible = state
         .bible
         .library
@@ -321,6 +302,20 @@ pub fn render_bible_navigation(
         (0..bible.books.len()).collect()
     };
 
+    // Thuthi: farbige Bücher-, Kapitel- und Versspalten wie in VideoPsalm.
+    {
+        let books: Vec<usize> = visible_books
+            .iter()
+            .copied()
+            .filter(|&i| !((state.bible.testament == 1 && i >= 39) || (state.bible.testament == 2 && i < 39)))
+            .collect();
+        drop(bible);
+        super::book_grid::book_grid_body(ui, state, deck, &theme, &books);
+        sync_preview(state, deck, false);
+        state.bible.scroll_to_verse = false;
+        return;
+    }
+    #[allow(unreachable_code)]
     egui::ScrollArea::vertical()
         .id_salt("bible_books")
         .auto_shrink([false, false])
