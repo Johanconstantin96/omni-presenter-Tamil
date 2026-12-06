@@ -44,6 +44,8 @@ pub struct PresentationContent<'a> {
 
 #[derive(Clone, Debug, Default)]
 pub struct StageInfo {
+    /// Ränder (Anteil) [oben, rechts, unten, links] – Uhr und Zeile bleiben im freien Bereich.
+    pub margins: [f32; 4],
     pub clock: String,
     pub next_line: Option<String>,
 }
@@ -301,7 +303,20 @@ impl PresentationView {
                     // Logo bleibt auch bei ausgeblendetem Text sichtbar.
                     if (active || opacity > 0.0)
                         && let Some(path) = logo {
-                            paint_logo(ui.painter(), output_rect, path);
+                            let logo_rect = stage_info.as_ref().map_or(output_rect, |info| {
+                                let [top, right, bottom, left] = info.margins;
+                                egui::Rect::from_min_max(
+                                    egui::pos2(
+                                        output_rect.left() + output_rect.width() * left,
+                                        output_rect.top() + output_rect.height() * top,
+                                    ),
+                                    egui::pos2(
+                                        output_rect.right() - output_rect.width() * right,
+                                        output_rect.bottom() - output_rect.height() * bottom,
+                                    ),
+                                )
+                            });
+                            paint_logo(ui.painter(), logo_rect, path);
                         }
                     if (active || opacity > 0.0)
                         && let Some(info) = &stage_info {
@@ -340,32 +355,27 @@ fn paint_design_background(
 }
 
 /// Logo oben rechts: 16 % der Bildhöhe, 3 % Abstand zum Rand.
-/// Uhr oben links, nächste Zeile unten rechts – klein, aber aus der Entfernung lesbar.
+/// Uhr oben links, nächste Zeile unten rechts – groß, fett und innerhalb der Ränder.
 pub fn paint_stage_info(painter: &egui::Painter, rect: egui::Rect, info: &StageInfo) {
-    let margin = rect.height() * 0.03;
-    let size = (rect.height() * 0.05).max(14.0);
-    let pill = |pos: egui::Pos2, align: egui::Align2, text: &str, color: Color32, size: f32| {
-        let galley = painter.layout_no_wrap(
-            text.to_owned(),
-            egui::FontId::new(size, egui::FontFamily::Proportional),
-            color,
-        );
-        let text_rect = align.anchor_size(pos, galley.size());
-        let bg = text_rect.expand2(egui::vec2(size * 0.4, size * 0.2));
-        painter.rect_filled(bg, size * 0.3, Color32::from_black_alpha(170));
-        painter.galley(text_rect.min, galley, color);
-    };
-    pill(
-        egui::pos2(rect.left() + margin, rect.top() + margin),
-        egui::Align2::LEFT_TOP,
-        &info.clock,
-        Color32::WHITE,
-        size,
+    let [top, right, bottom, left] = info.margins;
+    let inner = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + rect.width() * left, rect.top() + rect.height() * top),
+        egui::pos2(rect.right() - rect.width() * right, rect.bottom() - rect.height() * bottom),
     );
+    let margin = inner.height() * 0.025;
+    let bold = egui::FontFamily::Name("inter_bold".into());
+    let size = (inner.height() * 0.075).max(18.0);
+
+    // Uhr
+    let clock = painter.layout_no_wrap(info.clock.clone(), egui::FontId::new(size, bold.clone()), Color32::WHITE);
+    let clock_rect = egui::Align2::LEFT_TOP.anchor_size(inner.left_top() + egui::vec2(margin, margin), clock.size());
+    painter.rect_filled(clock_rect.expand2(egui::vec2(size * 0.3, size * 0.12)), size * 0.2, Color32::from_black_alpha(190));
+    painter.galley(clock_rect.min, clock, Color32::WHITE);
+
+    // Nächste Zeile(n): zweizeilig, direkt im unteren Bereich der Fläche.
     if let Some(next) = info.next_line.as_deref().filter(|n| !n.trim().is_empty()) {
-        // Zweizeilig (Tamil + Umschrift), etwas höher auf der Folie.
-        let max_chars = 52;
-        let text: Vec<String> = next
+        let max_chars = 48;
+        let lines: Vec<String> = next
             .lines()
             .take(2)
             .map(|line| {
@@ -376,18 +386,16 @@ pub fn paint_stage_info(painter: &egui::Painter, rect: egui::Rect, info: &StageI
                 t
             })
             .collect();
-        let font = egui::FontId::new(size * 0.8, egui::FontFamily::Proportional);
         let color = Color32::from_rgb(253, 224, 71);
         let galley = painter.layout(
-            format!("▶ {}", text.join("\n   ")),
-            font,
+            format!("» {}", lines.join("\n   ")),
+            egui::FontId::new(size * 0.62, bold),
             color,
-            rect.width() * 0.7,
+            inner.width() * 0.8,
         );
-        let anchor = egui::pos2(rect.right() - margin, rect.bottom() - rect.height() * 0.10);
+        let anchor = egui::pos2(inner.right() - margin, inner.bottom() - margin);
         let text_rect = egui::Align2::RIGHT_BOTTOM.anchor_size(anchor, galley.size());
-        let bg = text_rect.expand2(egui::vec2(size * 0.4, size * 0.25));
-        painter.rect_filled(bg, size * 0.3, Color32::from_black_alpha(170));
+        painter.rect_filled(text_rect.expand2(egui::vec2(size * 0.3, size * 0.15)), size * 0.2, Color32::from_black_alpha(190));
         painter.galley(text_rect.min, galley, color);
     }
 }

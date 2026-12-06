@@ -118,7 +118,15 @@ fn display_name(_connector: &str, index: usize) -> String {
             }
         }
     }
-    format!("Monitor {}", index + 1)
+    format!("Monitor {}", system_number(_connector).unwrap_or(index + 1))
+}
+
+/// Thuthi: Bildschirmnummer wie in den Windows-Anzeigeeinstellungen („\\.\DISPLAY3“ → 3).
+pub fn system_number(name: &str) -> Option<usize> {
+    let upper = name.to_ascii_uppercase();
+    let pos = upper.rfind("DISPLAY")?;
+    let digits: String = upper[pos + 7..].chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok()
 }
 
 pub fn find_recommended_presentation_monitor(

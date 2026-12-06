@@ -50,7 +50,9 @@ jobs:
           name: Thuthi-Presenter-portable
           path: Thuthi-Presenter
       - name: Aradhanai-Tests (nach dem Upload, damit der Build trotzdem verfügbar ist)
-        run: cargo test --release --locked --target x86_64-pc-windows-msvc --bin omni-presenter -- arrow_at_song_end previous_slide_navigates stanza_label lyric_search chroma_only parallel_translation stage_next_line playlist_song_uses_edited agenda_import_updates item_design_is_per reference_query_accepts song_design_applies parallel_translation_on_top silvester_countdown strophe_edit_keeps tamil_only_filter reference_accepts_unique
+        run: |
+          $env:PATH = "$PWD/Thuthi-Presenter;$env:PATH"
+          cargo test --release --locked --target x86_64-pc-windows-msvc --bin omni-presenter -- arrow_at_song_end previous_slide_navigates stanza_label lyric_search chroma_only parallel_translation stage_next_line playlist_song_uses_edited agenda_import_updates item_design_is_per reference_query_accepts song_design_applies parallel_translation_on_top silvester_countdown strophe_edit_keeps tamil_only_filter reference_accepts_unique theme_video_background_keeps_playing --nocapture
       - name: Alle Tests (nur Bericht)
         continue-on-error: true
         run: cargo test --release --locked --target x86_64-pc-windows-msvc --bin omni-presenter -- --test-threads=4

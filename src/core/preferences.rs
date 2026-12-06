@@ -651,6 +651,10 @@ pub struct AppSettings {
     /// Aradhanai: Ausgänge mit Uhr (oben links) und nächster Zeile (unten rechts), z. B. Stageview.
     #[serde(default)]
     pub stage_info_monitors: Vec<String>,
+    /// Thuthi: Ränder pro Ausgang in Prozent [oben, rechts, unten, links] – hält Text, Uhr und
+    /// nächste Zeile z. B. innerhalb einer Leinwand/Tafel, wenn das Beamerbild größer ist.
+    #[serde(default)]
+    pub monitor_margins: std::collections::HashMap<String, [f32; 4]>,
     /// Thuthi: Design pro Agenda-Eintrag (Eintrags-ID → Design-ID). Ohne Eintrag gilt Schwarz.
     #[serde(default)]
     pub agenda_item_designs: std::collections::HashMap<String, String>,
@@ -721,6 +725,7 @@ impl Default for AppSettings {
             logo_visible: false,
             chroma_monitors: Vec::new(),
             stage_info_monitors: Vec::new(),
+            monitor_margins: std::collections::HashMap::new(),
             editor_sidebar_width: 0.0,
             agenda_item_designs: std::collections::HashMap::new(),
             content_designs: std::collections::HashMap::new(),
@@ -1051,6 +1056,14 @@ impl AppSettings {
         } else {
             &mut self.services[0]
         }
+    }
+
+    /// Ränder als Anteil (0..1): [oben, rechts, unten, links].
+    pub fn margins_for_monitor(&self, monitor_name: &str) -> [f32; 4] {
+        self.monitor_margins
+            .get(monitor_name)
+            .map(|m| m.map(|v| (v / 100.0).clamp(0.0, 0.45)))
+            .unwrap_or([0.0; 4])
     }
 
     pub fn is_stage_info_monitor(&self, monitor_name: &str) -> bool {

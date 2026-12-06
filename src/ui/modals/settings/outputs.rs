@@ -62,7 +62,9 @@ pub(super) fn outputs(
                     for (index, monitor) in monitors.iter().enumerate() {
                         ui.vertical(|ui| {
                         let enabled = draft.physical_monitor_enabled(&monitor.name);
-                        let label = (index + 1).to_string();
+                        let label = crate::services::monitor::system_number(&monitor.name)
+                            .unwrap_or(index + 1)
+                            .to_string();
                         let res_str = format!("{} × {}", monitor.resolution.0, monitor.resolution.1);
                         let (_response, action) = render_screen_card(
                             ui,
@@ -149,6 +151,27 @@ pub(super) fn outputs(
                                 draft.stage_info_monitors.retain(|m| m != &monitor.name);
                             }
                         }
+                        // Thuthi: Ränder in Prozent (Text, Uhr und nächste Zeile bleiben innerhalb).
+                        ui.collapsing(RichText::new("Ränder (%)").size(11.0), |ui| {
+                            let mut m = draft.monitor_margins.get(&monitor.name).copied().unwrap_or([0.0; 4]);
+                            let mut changed = false;
+                            egui::Grid::new(format!("margins_{}", monitor.name)).num_columns(2).show(ui, |ui| {
+                                for (i, label) in ["Oben", "Rechts", "Unten", "Links"].iter().enumerate() {
+                                    ui.label(RichText::new(*label).size(11.0));
+                                    changed |= ui
+                                        .add(egui::DragValue::new(&mut m[i]).range(0.0..=45.0).speed(0.5).suffix(" %"))
+                                        .changed();
+                                    ui.end_row();
+                                }
+                            });
+                            if changed {
+                                if m == [0.0; 4] {
+                                    draft.monitor_margins.remove(&monitor.name);
+                                } else {
+                                    draft.monitor_margins.insert(monitor.name.clone(), m);
+                                }
+                            }
+                        });
                         });
                     }
                 });

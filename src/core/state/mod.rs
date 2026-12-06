@@ -933,6 +933,7 @@ impl ControlPanelState {
             theme.options.video.path = stored;
             theme.options.video.repeat = true;
             theme.options.video.paused = false;
+            theme.options.video.hwaccel = false;
             theme.options.video.speed = theme.options.video.speed.max(0.1);
         } else {
             theme.bg_type = "image".into();

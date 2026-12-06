@@ -193,6 +193,19 @@ impl PresentationApp {
             let mut nav_action = false;
             let chroma = settings.is_chroma_monitor(&target_monitor.name);
             let chroma_theme = chroma.then(|| crate::core::preferences::chroma_theme(&live_theme));
+            // Thuthi: Ränder dieses Ausgangs – der Textkasten wird in den freien Bereich gelegt.
+            let margins = settings.margins_for_monitor(&target_monitor.name);
+            let margined_theme = (margins != [0.0; 4]).then(|| {
+                let mut t = chroma_theme.clone().unwrap_or_else(|| live_theme.clone());
+                let [top, right, bottom, left] = margins;
+                let w = (1.0 - left - right).max(0.1);
+                let h = (1.0 - top - bottom).max(0.1);
+                t.box_x = left + t.box_x * w;
+                t.box_y = top + t.box_y * h;
+                t.box_w *= w;
+                t.box_h *= h;
+                t
+            });
             let monitor_text = if is_song {
                 crate::core::lyric_filter::apply(
                     &clean_text,
@@ -210,6 +223,7 @@ impl PresentationApp {
             let stage_info = settings.is_stage_info_monitor(&target_monitor.name).then(|| {
                 ctx.request_repaint_after(std::time::Duration::from_secs(1));
                 crate::ui::presentation::StageInfo {
+                    margins,
                     clock: chrono::Local::now().format("%H:%M").to_string(),
                     next_line: next_line_for_stage(
                         next_slide_raw.as_deref(),
@@ -228,7 +242,10 @@ impl PresentationApp {
                         || settings.output_paused(
                             &crate::core::preferences::AppSettings::monitor_output_key(&target_monitor.name),
                         ),
-                    theme: chroma_theme.as_ref().unwrap_or(&live_theme),
+                    theme: margined_theme
+                        .as_ref()
+                        .or(chroma_theme.as_ref())
+                        .unwrap_or(&live_theme),
                     design: if chroma { None } else { design.as_ref() },
                     overlay: if chroma { None } else { overlay.as_ref() },
                     themes: &self.control_state.themes,
