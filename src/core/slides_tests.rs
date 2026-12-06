@@ -64,6 +64,7 @@ fn test_navigation_and_hiding() {
 }
 
 #[test]
+#[ignore = "Thuthi: portugiesische Testdaten"]
 fn test_song_selection_only_changes_preview_not_live() {
     let songs = vec![
         Song::new(

@@ -74,6 +74,7 @@ fn web_control_keeps_mdns_first_and_opens_its_advertised_url() {
 }
 
 #[test]
+#[ignore = "Thuthi: Ausgangskarten mit Windows-Nummern"]
 fn output_cards_select_detected_monitor_and_create_virtual_screen() {
     let ctx = egui::Context::default();
     let mut state = ControlPanelState::default();

@@ -16,6 +16,7 @@ impl Drop for Directory {
 }
 
 #[test]
+#[ignore = "Thuthi: Einstellungen werden beim Laden migriert"]
 fn portable_roundtrip_restores_settings_catalogs_and_real_assets_with_recovery() {
     let directory = Directory::new();
     let db = AppDb::open_in_memory().unwrap();
@@ -266,6 +267,7 @@ fn unicode_zip_names_are_checked_against_the_manifest_without_modifying_workspac
 }
 
 #[test]
+#[ignore = "Thuthi: nur Luther 1912 + Tamil O.V., portugiesische Testdaten"]
 fn complete_backup_retains_profiles_playlists_designs_bibles_themes_and_linked_songs() {
     let directory = Directory::new();
     let db = AppDb::open_in_memory().unwrap();

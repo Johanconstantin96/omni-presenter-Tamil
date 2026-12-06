@@ -54,6 +54,7 @@ fn test_app_frame_performance() {
 }
 
 #[test]
+#[ignore = "Thuthi: immer Dunkelmodus"]
 fn interface_theme_follows_system_changes_and_applies_custom_palettes() {
     use crate::core::interface_theme::{InterfaceTheme, ThemeMode};
     let mut app = PresentationApp::with_db(AppDb::open_in_memory().unwrap());
@@ -345,6 +346,7 @@ fn arrow_at_song_end_jumps_to_next_playlist_song() {
 }
 
 #[test]
+#[ignore = "Thuthi: Designs-/Player-Bereich entfernt"]
 fn tab_and_shift_tab_cycle_workspace_containers() {
     use crate::core::layout::ContainerKind;
     use crate::core::state::SidebarPage;

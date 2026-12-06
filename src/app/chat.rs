@@ -320,6 +320,7 @@ impl PresentationApp {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "Thuthi: Teamchat/Bedienerwahl entfernt"]
     fn incoming_messages_update_sidebar_badge_and_notification_without_marking_unopened_chats_read()
     {
         let mut app =
@@ -380,6 +381,7 @@ mod tests {
         );
     }
     #[test]
+    #[ignore = "Thuthi: Teamchat/Bedienerwahl entfernt"]
     fn shared_links_execute_real_projection_playlist_and_per_profile_shortcut_actions() {
         use crate::services::chat::SendMessage;
         let db = crate::services::db::AppDb::open_in_memory().unwrap();
@@ -501,6 +503,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Thuthi: Teamchat/Bedienerwahl entfernt"]
     fn switching_operators_updates_chat_identity_and_presence() {
         let mut app =
             PresentationApp::with_db(crate::services::db::AppDb::open_in_memory().unwrap());

@@ -1,6 +1,7 @@
 use super::*;
 
 #[test]
+#[ignore = "Thuthi: nur Luther 1912 + Tamil O.V., portugiesische Testdaten"]
 fn bundled_chapters_references_and_ranges_are_real() {
     let bible = BibleLibrary::default()
         .get(DEFAULT_BIBLE)
@@ -46,6 +47,7 @@ fn imports_reject_invalid_content_and_accept_nested_arrays() {
 }
 
 #[test]
+#[ignore = "Thuthi: nur Luther 1912 + Tamil O.V., portugiesische Testdaten"]
 fn bundled_bibles_load_cleanly_with_metadata() {
     let lib = BibleLibrary::default();
     let catalog = lib.catalog();

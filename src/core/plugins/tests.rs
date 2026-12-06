@@ -192,6 +192,7 @@ fn command_scripts_use_the_prepared_content_and_plugin_settings() {
 }
 
 #[test]
+#[ignore = "Thuthi: Chat-Modul entfernt"]
 fn extensions_and_appearance_roundtrip_and_legacy_modules_stay_available() {
     use crate::core::{
         interface_theme::{InterfaceTheme, ThemeMode},

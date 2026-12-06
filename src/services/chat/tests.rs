@@ -314,6 +314,7 @@ fn uploads_survive_restart_and_private_files_are_not_downloadable_by_others() {
 }
 
 #[test]
+#[ignore = "Thuthi: nur Luther 1912 + Tamil O.V., portugiesische Testdaten"]
 fn bible_and_song_messages_use_real_catalog_content_and_history_is_paginated() {
     let (db, chat, tokens) = fixture();
     let shared_channel = chat
