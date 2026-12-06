@@ -137,9 +137,9 @@ fn start(path: String, options: VideoOptions, ctx: egui::Context) -> Arc<Shared>
                 "-filter_threads",
                 "0",
             ]);
-            if options.hwaccel {
-                command.args(["-hwaccel", "auto"]);
-            }
+            // Thuthi: immer CPU-Decoding. „-hwaccel auto“ lieferte auf manchen
+            // Windows-GPUs nur ein Standbild (erster Frame, danach Stillstand).
+            let _ = options.hwaccel;
             if options.repeat {
                 command.args(["-stream_loop", "-1"]);
             }
