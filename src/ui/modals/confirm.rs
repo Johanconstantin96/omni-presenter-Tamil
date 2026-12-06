@@ -183,7 +183,16 @@ pub fn execute_confirm_action(
         ConfirmAction::DeleteTheme { id, .. } => {
             if state.themes.len() > 1 {
                 if let Some(idx) = state.themes.iter().position(|t| &t.id == id) {
-                    state.themes.remove(idx);
+                    let removed = state.themes.remove(idx);
+                    // Thuthi: selbst hinzugefügtes Hintergrundbild mitlöschen, wenn es sonst
+                    // kein Design mehr benutzt.
+                    let image = removed.bg_image_path.trim().replace('\\', "/");
+                    if image.starts_with("Hintergruende/")
+                        && !state.themes.iter().any(|t| t.bg_image_path.trim().replace('\\', "/") == image)
+                    {
+                        let resolved = crate::core::preferences::resolve_app_relative_path(&image).to_string();
+                        let _ = std::fs::remove_file(resolved);
+                    }
                     if let Some(db) = db {
                         let _ = db.delete_theme(id);
                     }

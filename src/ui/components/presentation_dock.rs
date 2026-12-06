@@ -6,7 +6,7 @@ use eframe::egui::{self, Color32, FontId, Margin, RichText, Stroke, StrokeKind, 
 use egui_phosphor::regular::{
     IMAGE_SQUARE, BROADCAST, MONITOR, PENCIL_SIMPLE, PLUS, SNOWFLAKE,
     CHECK, EYE, EYE_SLASH, GEAR, MAGNIFYING_GLASS, PALETTE, PLAY, STAR,
-    TELEVISION_SIMPLE, X,
+    TELEVISION_SIMPLE, TRASH, X,
 };
 
 pub(crate) const BTN_H: f32 = 26.0;
@@ -211,6 +211,7 @@ pub(crate) fn live_theme_control(
     .on_hover_text(language.text("control-change-live-theme"));
 
     let mut selected_theme = None;
+    let mut delete_theme: Option<usize> = None;
     let mut add_background = false;
     let mut edit_current = false;
     egui::Popup::menu(&response)
@@ -377,7 +378,30 @@ pub(crate) fn live_theme_control(
                                 }
                                 let resp = resp.on_hover_text(&theme_name);
 
-                                if resp.clicked() {
+                                // Thuthi: Papierkorb oben links beim Überfahren → Design löschen.
+                                let trash_rect = egui::Rect::from_center_size(
+                                    egui::pos2(rect.min.x + 11.0, rect.min.y + 11.0),
+                                    egui::vec2(18.0, 18.0),
+                                );
+                                let trash_hit = ui.rect_contains_pointer(trash_rect);
+                                if resp.hovered() || trash_hit {
+                                    ui.painter().circle_filled(
+                                        trash_rect.center(),
+                                        9.0,
+                                        if trash_hit { tokens.status_danger } else { egui::Color32::from_black_alpha(170) },
+                                    );
+                                    ui.painter().text(
+                                        trash_rect.center(),
+                                        egui::Align2::CENTER_CENTER,
+                                        TRASH,
+                                        egui::FontId::proportional(11.0),
+                                        egui::Color32::WHITE,
+                                    );
+                                }
+                                if resp.clicked() && trash_hit {
+                                    delete_theme = Some(idx);
+                                    egui::Popup::close_id(ui.ctx(), popup_id);
+                                } else if resp.clicked() {
                                     selected_theme = Some(idx);
                                     egui::Popup::close_id(ui.ctx(), popup_id);
                                 }
@@ -425,6 +449,21 @@ pub(crate) fn live_theme_control(
         && let Some(index) = state.themes.iter().position(|t| t.id == current_id)
     {
         state.open_edit_theme(index);
+    }
+
+    if let Some(idx) = delete_theme
+        && let Some(theme) = state.themes.get(idx)
+    {
+        if state.themes.len() <= 1 {
+            state.notify("Das letzte Design kann nicht gelöscht werden.");
+        } else {
+            let name = theme.name.clone();
+            state.confirm_dialog = Some(crate::core::state::ConfirmDialogState::new(
+                "Design löschen",
+                format!("Design „{name}“ löschen? Ein eigenes Hintergrundbild wird mit entfernt, wenn kein anderes Design es nutzt."),
+                crate::core::state::ConfirmAction::DeleteTheme { id: theme.id.clone(), name },
+            ));
+        }
     }
 
     if let Some(idx) = selected_theme {
