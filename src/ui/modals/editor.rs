@@ -1093,6 +1093,12 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
             item.subtitle = artist.clone();
         }
     }
+    if !original_title.is_empty()
+        && original_title != title
+        && let Some(design) = state.settings.content_designs.remove(&original_title)
+    {
+        state.settings.content_designs.insert(title.clone(), design);
+    }
     state.song_editor.original_title = title.clone();
 
     if state.song_editor.theme_dirty

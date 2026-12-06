@@ -482,15 +482,31 @@ fn item_design_is_per_agenda_item_and_defaults_to_black() {
     state.playlist = vec![item("t1", "Ansage"), item("s1", "Lied A")];
 
     state.selected_playlist_index = Some(0);
-    state.sync_item_design("Ansage", "Text");
+    state.sync_item_design("Ansage", "Text", false);
     state.selected_theme_index = white;
-    state.remember_item_design("Ansage");
+    state.remember_item_design("Ansage", false);
 
     state.selected_playlist_index = Some(1);
-    state.sync_item_design("Lied A", "Strophe");
+    state.sync_item_design("Lied A", "Strophe", false);
     assert_eq!(state.selected_theme_index, black);
 
     state.selected_playlist_index = Some(0);
-    state.sync_item_design("Ansage", "Text");
+    state.sync_item_design("Ansage", "Text", false);
+    assert_eq!(state.selected_theme_index, white);
+}
+
+#[test]
+fn song_design_applies_outside_the_agenda_too() {
+    use crate::core::models::PresentationTheme;
+    let mut state = crate::core::state::ControlPanelState::default();
+    state.themes = PresentationTheme::aradhanai_plain_themes();
+    let white = state.themes.iter().position(|t| t.id == "aradhanai_white").unwrap();
+    let black = state.themes.iter().position(|t| t.id == "aradhanai_black").unwrap();
+    state.sync_item_design("Lied A", "Strophe", false);
+    state.selected_theme_index = white;
+    state.remember_item_design("Lied A", false);
+    state.sync_item_design("Lied B", "Andere", false);
+    assert_eq!(state.selected_theme_index, black);
+    state.sync_item_design("Lied A", "Strophe", false);
     assert_eq!(state.selected_theme_index, white);
 }

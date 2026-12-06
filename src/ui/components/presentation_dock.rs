@@ -471,7 +471,7 @@ pub(crate) fn live_theme_control(
         state.apply_theme_to_live();
         if let Some(deck) = slide_deck.as_deref() {
             let title = deck.title().to_string();
-            state.remember_item_design(&title);
+            state.remember_item_design(&title, deck.is_bible());
         }
         if let Some(deck) = slide_deck {
             if let Some(scene) = &mut deck.live_design

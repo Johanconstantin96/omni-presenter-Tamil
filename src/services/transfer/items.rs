@@ -83,6 +83,9 @@ pub struct PlaylistPackage {
     /// Thuthi: Design pro Agenda-Eintrag (Eintrags-ID → Design-ID).
     #[serde(default)]
     pub item_designs: HashMap<String, String>,
+    /// Thuthi: Design pro Lied/Text/Medium (Titel → Design-ID).
+    #[serde(default)]
+    pub content_designs: HashMap<String, String>,
 }
 
 #[derive(Clone, Debug)]
@@ -291,6 +294,18 @@ pub fn export_playlist(
         media_files,
         asset_files,
         font_files: font_payloads.iter().map(|(entry, _)| entry.clone()).collect(),
+        content_designs: db
+            .load_settings()
+            .ok()
+            .flatten()
+            .map(|settings| {
+                settings
+                    .content_designs
+                    .into_iter()
+                    .filter(|(title, _)| items.iter().any(|item| &item.title == title))
+                    .collect()
+            })
+            .unwrap_or_default(),
         item_designs: db
             .load_settings()
             .ok()
@@ -620,6 +635,9 @@ fn import_playlist_package(
     }
 
     // 6. Update state playlist
+    for (title, theme_id) in &package.content_designs {
+        state.settings.content_designs.insert(title.clone(), theme_id.clone());
+    }
     for (item_id, theme_id) in &package.item_designs {
         state.settings.agenda_item_designs.insert(item_id.clone(), theme_id.clone());
     }

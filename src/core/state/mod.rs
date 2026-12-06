@@ -818,7 +818,7 @@ impl ControlPanelState {
 
     /// Thuthi: Jedes Element hat sein eigenes Design. Wechselt die Vorschau, wird das Design
     /// des Agenda-Eintrags gewählt – sonst immer Schwarz.
-    pub fn sync_item_design(&mut self, preview_title: &str, preview_text: &str) {
+    pub fn sync_item_design(&mut self, preview_title: &str, preview_text: &str, is_bible: bool) {
         use std::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         preview_title.hash(&mut hasher);
@@ -832,6 +832,11 @@ impl ControlPanelState {
         let wanted = self
             .previewed_agenda_item_id(preview_title)
             .and_then(|id| self.settings.agenda_item_designs.get(&id).cloned())
+            .or_else(|| {
+                (!is_bible && !preview_title.is_empty())
+                    .then(|| self.settings.content_designs.get(preview_title).cloned())
+                    .flatten()
+            })
             .unwrap_or_else(|| "aradhanai_black".to_string());
         if let Some(index) = self.themes.iter().position(|t| t.id == wanted) {
             self.selected_theme_index = index;
@@ -839,11 +844,23 @@ impl ControlPanelState {
     }
 
     /// Thuthi: gewähltes Design dem Agenda-Eintrag in der Vorschau merken.
-    pub fn remember_item_design(&mut self, preview_title: &str) {
+    pub fn remember_item_design(&mut self, preview_title: &str, is_bible: bool) {
         let Some(theme) = self.themes.get(self.selected_theme_index) else {
             return;
         };
         let theme_id = theme.id.clone();
+        // Lieder, Texte und Medien: Design gilt überall (Bibliothek und Agenda).
+        if !is_bible && !preview_title.is_empty() {
+            if theme_id == "aradhanai_black" {
+                self.settings.content_designs.remove(preview_title);
+            } else {
+                self.settings.content_designs.insert(preview_title.to_string(), theme_id.clone());
+            }
+            if let Some(item_id) = self.previewed_agenda_item_id(preview_title) {
+                self.settings.agenda_item_designs.remove(&item_id);
+            }
+            return;
+        }
         if let Some(item_id) = self.previewed_agenda_item_id(preview_title) {
             if theme_id == "aradhanai_black" {
                 self.settings.agenda_item_designs.remove(&item_id);

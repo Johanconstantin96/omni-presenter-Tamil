@@ -29,7 +29,7 @@ impl PresentationApp {
         }
         // Thuthi: Design pro Element (Agenda-Eintrag), Standard Schwarz.
         self.control_state
-            .sync_item_design(self.slide_deck.title(), self.slide_deck.raw_text());
+            .sync_item_design(self.slide_deck.title(), self.slide_deck.raw_text(), self.slide_deck.is_bible());
         let pending = std::mem::take(&mut self.control_state.pending_file_imports);
         for path in pending {
             self.process_incoming_import(&path);
