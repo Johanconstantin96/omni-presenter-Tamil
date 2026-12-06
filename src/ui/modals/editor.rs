@@ -1145,15 +1145,29 @@ fn save_text(
         }
     }
 
-    if !slide_deck.is_song() && slide_deck.title() == title {
+    if !slide_deck.is_song()
+        && (slide_deck.title().trim() == title
+            || slide_deck.title().trim() == state.song_editor.original_title.trim())
+    {
         slide_deck.load_custom_content(title.clone(), folder, content.clone());
     }
 
+    let original_title = state.song_editor.original_title.trim().to_owned();
     for item in &mut state.playlist {
-        if item.kind == crate::core::models::PlaylistItemKind::Text && item.title == title {
+        if item.kind == crate::core::models::PlaylistItemKind::Text
+            && (item.title.trim() == title || (!original_title.is_empty() && item.title.trim() == original_title))
+        {
             item.content = content.clone();
+            item.title = title.clone();
         }
     }
+    if !original_title.is_empty()
+        && original_title != title
+        && let Some(design) = state.settings.content_designs.remove(&original_title)
+    {
+        state.settings.content_designs.insert(title.clone(), design);
+    }
+    state.song_editor.original_title = title.clone();
 
     if state.song_editor.theme_dirty
         && let Some(theme) = state.song_editor.theme.clone()
