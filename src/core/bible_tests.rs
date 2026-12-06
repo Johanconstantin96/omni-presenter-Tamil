@@ -148,4 +148,7 @@ fn tamil_ov_is_bundled_default_parallel() {
     let john = &ov.books[42].chapters[0][0];
     assert!(john.contains("தேவனாயிருந்தது"), "{john}");
     assert!(lib.get("IRVTAM").is_none(), "IRV darf nicht mehr gebündelt sein");
+    let luther = lib.get("LUTHER1912").expect("Luther 1912 fehlt");
+    assert_eq!(luther.books.len(), 66);
+    assert!(luther.books[18].chapters[22][0].contains("Der HERR ist mein Hirte"));
 }

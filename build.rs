@@ -210,16 +210,21 @@ fn main() {
     // Thuthi: zusätzliche Bibeln aus assets/bible-extra (Tamil O.V. 1957, gemeinfrei in Indien).
     let extra = manifest.join("assets/bible-extra");
     println!("cargo:rerun-if-changed={}", extra.display());
-    if extra.join("ta_ov1957.json").is_file() {
-        entries.push(BibleFileEntry {
-            dir: "assets/bible-extra",
-            file_name: "ta_ov1957.json".into(),
-            stem: "ta_ov1957".into(),
-            id: "OV1957".into(),
-            name: "Tamil O.V. (பழைய திருப்புதல், 1957)".into(),
-            language: localize_language("Tamil").to_string(),
-            is_pt: false,
-        });
+    for (file, stem, id, name, lang) in [
+        ("ta_ov1957.json", "ta_ov1957", "OV1957", "Tamil O.V. (பழைய திருப்புதல், 1957)", "Tamil"),
+        ("de_luther1912.json", "de_luther1912", "LUTHER1912", "Lutherbibel 1912", "German"),
+    ] {
+        if extra.join(file).is_file() {
+            entries.push(BibleFileEntry {
+                dir: "assets/bible-extra",
+                file_name: file.into(),
+                stem: stem.into(),
+                id: id.into(),
+                name: name.into(),
+                language: localize_language(lang).to_string(),
+                is_pt: false,
+            });
+        }
     }
 
     // Sort entries: Portuguese first (prioritizing common ones), then others by language and name
