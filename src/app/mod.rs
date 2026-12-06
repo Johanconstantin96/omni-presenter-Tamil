@@ -536,6 +536,9 @@ fn scan_app_folders(state: &mut crate::core::state::ControlPanelState, db: &AppD
         if is_video {
             theme.bg_type = "video".into();
             theme.options.video.path = rel;
+            theme.options.video.repeat = true;
+            theme.options.video.paused = false;
+            theme.options.video.speed = theme.options.video.speed.max(0.1);
         } else {
             theme.bg_type = "image".into();
             theme.bg_image_path = rel;

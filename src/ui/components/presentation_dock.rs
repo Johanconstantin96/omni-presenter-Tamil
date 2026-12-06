@@ -421,7 +421,7 @@ pub(crate) fn live_theme_control(
                         RichText::new(format!("{PLUS}  Eigenen Hintergrund hinzufügen…")).size(12.0),
                     ),
                 )
-                .on_hover_text("Bild auswählen (JPG/PNG) – daraus wird ein neues Design");
+                .on_hover_text("Bild (JPG/PNG) oder Video (MP4) auswählen – daraus wird ein neues Design, Videos laufen in Endlosschleife");
             if add.clicked() {
                 add_background = true;
                 egui::Popup::close_id(ui.ctx(), popup_id);
@@ -438,8 +438,10 @@ pub(crate) fn live_theme_control(
 
     if add_background
         && let Some(path) = rfd::FileDialog::new()
-            .set_title("Hintergrundbild auswählen")
+            .set_title("Hintergrund auswählen (Bild oder Video)")
+            .add_filter("Bilder und Videos", &["jpg", "jpeg", "png", "webp", "bmp", "mp4", "webm", "mov", "mkv"])
             .add_filter("Bilder", &["jpg", "jpeg", "png", "webp", "bmp"])
+            .add_filter("Videos", &["mp4", "webm", "mov", "mkv"])
             .pick_file()
         && let Err(error) = state.open_create_theme_from_image(&path)
     {

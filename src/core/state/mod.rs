@@ -920,16 +920,33 @@ impl ControlPanelState {
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "Eigener Hintergrund".into());
         theme.is_favorite = false;
-        theme.bg_type = "image".into();
-        theme.bg_image_path = stored;
+        let is_video = ["mp4", "webm", "mov", "mkv"].contains(
+            &source
+                .extension()
+                .map(|e| e.to_string_lossy().to_lowercase())
+                .unwrap_or_default()
+                .as_str(),
+        );
+        if is_video {
+            // Video-Hintergrund in Endlosschleife.
+            theme.bg_type = "video".into();
+            theme.options.video.path = stored;
+            theme.options.video.repeat = true;
+            theme.options.video.paused = false;
+            theme.options.video.speed = theme.options.video.speed.max(0.1);
+        } else {
+            theme.bg_type = "image".into();
+            theme.bg_image_path = stored;
+        }
         // Weiße Schrift mit Kontur, damit sie auf jedem Bild lesbar bleibt.
         theme.text_color = eframe::egui::Color32::WHITE;
         theme.outline_enabled = true;
         theme.outline_color = eframe::egui::Color32::BLACK;
         theme.outline_width = theme.outline_width.max(2.0);
         self.open_create_theme();
+        let tab = if theme.bg_type == "video" { 2 } else { 1 };
         self.theme_editor.editing = theme;
-        self.theme_editor.bg_tab = 1;
+        self.theme_editor.bg_tab = tab;
         Ok(())
     }
 
