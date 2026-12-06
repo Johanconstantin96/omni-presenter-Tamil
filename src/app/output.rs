@@ -198,13 +198,8 @@ impl PresentationApp {
                     &clean_text,
                     settings.lyric_filter_for_monitor(&target_monitor.name),
                 )
-            } else if chroma
-                || settings.lyric_filter_for_monitor(&target_monitor.name)
-                    != crate::core::lyric_filter::LyricFilter::All
-            {
-                // Aradhanai: zweite Bibel-Übersetzung nur im Saal (Ausgang ohne Filter).
-                crate::core::bible::strip_parallel_translation(&clean_text)
             } else {
+                // Thuthi: Bibel zweisprachig auf allen Ausgängen (Saal, Stageview, Livestream).
                 clean_text.to_string()
             };
             let stage_info = settings.is_stage_info_monitor(&target_monitor.name).then(|| {

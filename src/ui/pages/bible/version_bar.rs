@@ -218,7 +218,7 @@ pub(super) fn version_bar(
                             ui.ctx().data_mut(|d| d.insert_temp(picker_open_id, is_open));
                         }
 
-                        // Aradhanai: zweite Sprache auf derselben Folie (nur im Saal sichtbar).
+                        // Aradhanai: zweite Sprache auf derselben Folie (alle Ausgänge).
                         ui.add_space(8.0);
                         let parallel = state.settings.bible_settings.parallel_version.clone();
                         let selected_text = if parallel.is_empty() {
@@ -241,8 +241,7 @@ pub(super) fn version_bar(
                             })
                             .response
                             .on_hover_text(
-                                "Zweite Übersetzung unter der Hauptbibel. Nur im Saal sichtbar, \
-                                 nicht auf Stageview und Livestream.",
+                                "Zweite Übersetzung zusammen mit der Hauptbibel – auf allen Ausgängen."
                             );
                         if choice != parallel {
                             state.settings.bible_settings.parallel_version = choice;
