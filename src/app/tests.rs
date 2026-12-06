@@ -510,3 +510,14 @@ fn song_design_applies_outside_the_agenda_too() {
     state.sync_item_design("Lied A", "Strophe", false);
     assert_eq!(state.selected_theme_index, white);
 }
+
+#[test]
+fn silvester_countdown_counts_to_target_and_shows_greeting() {
+    use crate::core::design::{Countdown, thuthi_clock_designs};
+    let timer = Countdown { target_unix_ms: Some(3_661_000 + 1_000), finished_text: "Frohes neues Jahr!".into(), ..Countdown::default() };
+    assert_eq!(timer.text(1_000), "01:01:01");
+    assert_eq!(timer.text(3_662_000), "Frohes neues Jahr!");
+    let designs = thuthi_clock_designs();
+    assert!(designs.iter().any(|d| d.id == "thuthi_silvester"));
+    assert!(designs.iter().any(|d| d.id == "thuthi_uhr"));
+}

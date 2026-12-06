@@ -70,6 +70,10 @@ impl PresentationApp {
         if let Err(error) = db.remove_silk_theme() {
             eprintln!("Não foi possível remover o tema seda: {error}");
         }
+        // Thuthi: Uhr und Silvester-Countdown immer bereitstellen (Ziel = nächstes Neujahr).
+        for design in crate::core::design::thuthi_clock_designs() {
+            let _ = db.save_design(&design);
+        }
         let mut slide_deck = SlideDeck::from_db(&db);
         let mut control_state = ControlPanelState::default();
         match db.get_bible_translations() {

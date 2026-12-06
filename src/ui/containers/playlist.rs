@@ -34,7 +34,7 @@ pub fn render_playlist_column(
     // Botões embaixo da barra de título (centralizados)
     // Thuthi Presenter: Agenda ist nur eine Übersicht – speichern, öffnen, leeren.
     let mut clear_requested = false;
-    centered_horizontal(ui, "playlist_toolbar", 160.0, |ui| {
+    centered_horizontal(ui, "playlist_toolbar", 200.0, |ui| {
         if toolbar_icon_button(ui, FLOPPY_DISK, "Agenda speichern", &theme).clicked() {
             super::playlist_transfer::save_agenda(state, db, ui.ctx());
         }
@@ -63,6 +63,28 @@ pub fn render_playlist_column(
         if toolbar_icon_button(ui, TRASH, "Agenda leeren", &theme).clicked() {
             clear_requested = true;
         }
+        let clock_btn = toolbar_icon_button(ui, CLOCK, "Uhr / Silvester-Countdown einfügen", &theme);
+        egui::Popup::menu(&clock_btn).show(|ui| {
+            for (id, label) in [("thuthi_uhr", "Uhr"), ("thuthi_silvester", "Silvester-Countdown (bis 00:00)")] {
+                if ui.button(label).clicked() {
+                    let item = crate::core::models::PlaylistItem {
+                        id: crate::core::preferences::new_id("playlist"),
+                        title: label.split(" (").next().unwrap_or(label).to_string(),
+                        subtitle: "Design".to_string(),
+                        kind: PlaylistItemKind::Design,
+                        played: false,
+                        content: id.to_string(),
+                    };
+                    let pos = state
+                        .selected_playlist_index
+                        .map(|i| (i + 1).min(state.playlist.len()))
+                        .unwrap_or(state.playlist.len());
+                    state.playlist.insert(pos, item);
+                    state.selected_playlist_index = Some(pos);
+                    ui.close();
+                }
+            }
+        });
     });
     if clear_requested && !state.playlist.is_empty() {
         state.confirm_dialog = Some(crate::core::state::ConfirmDialogState::new(
