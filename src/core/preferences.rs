@@ -909,11 +909,13 @@ impl AppSettings {
             self.bible_settings.reference_size = crate::core::bible::BibleReferenceSize::Compact;
             self.aradhanai_bible_defaults = 3;
         }
-        // Thuthi: v4 = Tamil O.V. 1957 statt IRV (IRV wird nicht mehr mitgeliefert).
-        if self.aradhanai_bible_defaults == 3 {
+        // Thuthi: v5 = Tamil O.V. 1957 statt IRV, Luther 1912 statt Schlachter (nicht mehr mitgeliefert).
+        if (3..5).contains(&self.aradhanai_bible_defaults) {
             let swap = |v: &mut String| {
                 if v.eq_ignore_ascii_case("IRVTAM") {
                     *v = crate::core::bible::DEFAULT_PARALLEL_BIBLE.to_string();
+                } else if v.eq_ignore_ascii_case("SCH1951") {
+                    *v = crate::core::bible::DEFAULT_BIBLE.to_string();
                 }
             };
             swap(&mut self.bible_settings.parallel_version);
@@ -923,7 +925,7 @@ impl AppSettings {
                     swap(s);
                 }
             }
-            self.aradhanai_bible_defaults = 4;
+            self.aradhanai_bible_defaults = 5;
         }
         // Alte portugiesische Standardnamen aus früheren Versionen eindeutschen.
         for op in &mut self.operators {

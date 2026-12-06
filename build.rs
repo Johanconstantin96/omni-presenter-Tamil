@@ -166,8 +166,8 @@ fn main() {
                     {
                         return None;
                     }
-                    // Thuthi: IRV-Tamil (schreibt „யெகோவா“) nicht mitliefern; stattdessen Tamil O.V.
-                    if stem == "ta_irvtam" && env::var("OMNI_ALL_BIBLES").is_err() {
+                    // Thuthi: IRV-Tamil und Schlachter nicht mitliefern; stattdessen Tamil O.V. und Luther 1912.
+                    if (stem == "ta_irvtam" || stem == "de_sch1951") && env::var("OMNI_ALL_BIBLES").is_err() {
                         return None;
                     }
                     let is_pt = stem.starts_with("pt_");
