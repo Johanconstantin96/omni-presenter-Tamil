@@ -437,9 +437,7 @@ impl SlideDeck {
     }
 
     pub fn set_is_song(&mut self, is_song: bool) {
-        // Thuthi: Bibelstellen (z. B. aus der Agenda) nie als Lied behandeln – sonst
-        // filtern die Liedtext-Filter der Ausgänge die zweite Sprache heraus.
-        self.is_song = is_song && !self.is_bible;
+        self.is_song = is_song;
     }
 
     pub fn is_bible(&self) -> bool {
@@ -952,6 +950,12 @@ pub fn build_song_slides_with_settings(
         slides.push(String::new());
     }
     slides
+}
+
+/// Thuthi: Bibelfolie erkennen (Steuerzeilen `//ref-…`). Bibelfolien werden auf den
+/// Ausgängen nie wie Liedtext gefiltert – auch nicht in gemischten Agenda-Blöcken.
+pub fn slide_is_bible(slide: &str) -> bool {
+    slide.lines().any(|line| line.trim_start().starts_with("//ref-"))
 }
 
 pub fn parse_slides_from_text(raw_text: &str) -> Vec<String> {

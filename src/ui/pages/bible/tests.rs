@@ -951,5 +951,10 @@ fn thuthi_agenda_bible_keeps_tamil_parallel() {
     agenda_deck.set_is_song(true);
     agenda_deck.project_preview_slide(0);
     assert!(agenda_deck.is_bible());
-    assert!(!agenda_deck.is_live_song(), "Bibel aus der Agenda wird als Lied gefiltert");
+    assert!(
+        crate::core::slides::slide_is_bible(agenda_deck.projected_text()),
+        "Bibel aus der Agenda wird als Lied gefiltert"
+    );
+    // gemischter Block: Liedfolie wird gefiltert, Bibelfolie nicht
+    assert!(!crate::core::slides::slide_is_bible("இயேசுவே\n\u{200D}\nYesuve"));
 }

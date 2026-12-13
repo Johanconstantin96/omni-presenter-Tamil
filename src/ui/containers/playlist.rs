@@ -775,9 +775,15 @@ pub fn activate_selected_playlist_items(
         .unwrap_or_default();
 
     let has_bible = selected_items.iter().any(|it| it.kind == PlaylistItemKind::Bible);
+    let has_song = selected_items.iter().any(|it| it.kind == PlaylistItemKind::Song);
     deck.load_custom_slides_with_media(combined_title, combined_artist, all_slides, all_media);
     if has_bible {
         deck.set_is_bible(true);
+    }
+    // Thuthi: Lieder im gemischten Block wie Lieder filtern; Bibelfolien erkennt die
+    // Ausgabe selbst (slide_is_bible) und zeigt sie weiter zweisprachig.
+    if has_song {
+        deck.set_is_song(true);
     }
     if project {
         deck.project_preview();

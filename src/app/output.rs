@@ -165,7 +165,8 @@ impl PresentationApp {
 
         let design = out_deck.live_design.clone();
         let overlay = out_deck.live_overlay.clone();
-        let is_song = out_deck.is_live_song();
+        // Thuthi: Bibelfolien nie als Liedtext filtern (auch in gemischten Agenda-Blöcken).
+        let is_song = out_deck.is_live_song() && !crate::core::slides::slide_is_bible(&projected_text);
         let live_title = out_deck.live_title().to_owned();
         let live_artist = out_deck.live_artist().to_owned();
         let live_index = out_deck.live_index();
