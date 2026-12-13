@@ -797,24 +797,27 @@ fn row(
             8.0
         };
 
+    // Thuthi: geprüfte Lieder (Ordner „Tamil Kontrolliert“) bekommen einen grünen Haken.
+    let checked = kind == LibraryKind::Song && crate::core::models::song::is_checked_folder(&item.folder);
+    let icon_color = if checked {
+        let [r, g, b] = crate::core::models::song::CHECKED_GREEN;
+        egui::Color32::from_rgb(r, g, b)
+    } else if is_active || is_pressed {
+        theme.accent
+    } else {
+        theme.icon_muted
+    };
+    let icon_text = if checked { egui_phosphor::regular::CHECK_CIRCLE } else { kind.icon() };
     let icon_galley = painter.layout_no_wrap(
-        kind.icon().to_owned(),
+        icon_text.to_owned(),
         egui::FontId::proportional(12.0),
-        if is_active || is_pressed {
-            theme.accent
-        } else {
-            theme.icon_muted
-        },
+        icon_color,
     );
     let icon_w = icon_galley.size().x;
     painter.galley(
         egui::pos2(start_x, text_y - icon_galley.size().y / 2.0),
         icon_galley,
-        if is_active || is_pressed {
-            theme.accent
-        } else {
-            theme.icon_muted
-        },
+        icon_color,
     );
 
     let title_x = start_x + icon_w + 6.0;

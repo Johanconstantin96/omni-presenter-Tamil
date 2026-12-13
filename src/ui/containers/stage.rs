@@ -5,6 +5,9 @@ use crate::render::paint_theme_bg;
 use crate::ui::components::render_header_bar;
 use eframe::egui::{self, Color32};
 
+/// Thuthi: Lied und Interpret nicht unter Vorschau/Live anzeigen.
+const SHOW_ITEM_CAPTION: bool = false;
+
 pub fn render_stage_column(
     ui: &mut egui::Ui,
     state: &mut ControlPanelState,
@@ -36,6 +39,14 @@ pub fn render_stage_column(
     }
     ui.add_space(2.0);
 
+    // Thuthi: eingefroren → Live-Ausgabe zeigt denselben gespeicherten Stand wie die Ausgänge.
+    let frozen = state.frozen_output.clone();
+    let mut frozen_deck = frozen.as_ref().map(|f| f.0.clone());
+    let deck: &mut SlideDeck = match frozen_deck.as_mut() {
+        Some(frozen_deck) => frozen_deck,
+        None => deck,
+    };
+
     let live_title = deck.live_title();
     let live_artist = deck.live_artist();
     let live_subtitle = if !live_title.is_empty() && !live_artist.is_empty() {
@@ -46,14 +57,18 @@ pub fn render_stage_column(
         live_artist.to_string()
     };
     let hidden = deck.is_content_hidden();
-    let has_subtitle = !live_subtitle.is_empty() && *presenting && !hidden;
+    // Thuthi: kein Lied-/Interpretentitel unter der Live-Ausgabe.
+    let has_subtitle = SHOW_ITEM_CAPTION && !live_subtitle.is_empty() && *presenting && !hidden;
     let subtitle_reserve = if has_subtitle { 24.0 } else { 4.0 };
 
     let aspect = state.presentation_aspect_ratio.clamp(0.5, 3.5);
     let width = (ui.available_width() - 1.0).max(40.0);
     let avail_h = (ui.available_height() - subtitle_reserve).max(10.0);
     let height = (width / aspect).min(avail_h);
-    let live_theme = crate::services::media::live_theme(state, deck);
+    let live_theme = match &frozen {
+        Some(f) => f.1.clone(),
+        None => crate::services::media::live_theme(state, deck),
+    };
     let animate = !state.settings.operator().reduce_motion;
     let (slot, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
     let live_rect =
@@ -136,12 +151,29 @@ pub fn render_stage_column(
         );
     }
     crate::render::paint_corner_mask(ui.painter(), live_rect, theme.radius_lg, theme.bg_card);
+    // Thuthi: eingefroren deutlich markieren (blauer Rahmen + Hinweis).
+    let frozen_color = Color32::from_rgb(96, 165, 250);
     ui.painter().rect_stroke(
         live_rect,
         theme.radius_lg,
-        egui::Stroke::new(1.0, theme.border_subtle),
+        if frozen.is_some() {
+            egui::Stroke::new(3.0, frozen_color)
+        } else {
+            egui::Stroke::new(1.0, theme.border_subtle)
+        },
         egui::StrokeKind::Inside,
     );
+    if frozen.is_some() {
+        let badge = egui::Rect::from_min_size(live_rect.left_top() + egui::vec2(8.0, 8.0), egui::vec2(118.0, 22.0));
+        ui.painter().rect_filled(badge, 11.0, frozen_color);
+        ui.painter().text(
+            badge.center(),
+            egui::Align2::CENTER_CENTER,
+            format!("{}  Eingefroren", egui_phosphor::regular::SNOWFLAKE),
+            egui::FontId::proportional(11.5),
+            Color32::from_rgb(10, 20, 40),
+        );
+    }
 
     if has_subtitle {
         ui.add_space(3.0);
@@ -182,7 +214,8 @@ pub fn render_preview_column(
     } else {
         artist.to_string()
     };
-    let has_subtitle = !subtitle.is_empty();
+    // Thuthi: kein Lied-/Interpretentitel unter der Vorschau.
+    let has_subtitle = SHOW_ITEM_CAPTION && !subtitle.is_empty();
     let subtitle_reserve = if has_subtitle { 24.0 } else { 4.0 };
 
     let aspect = state.presentation_aspect_ratio.clamp(0.5, 3.5);

@@ -105,7 +105,7 @@ pub fn render_playlist_column(
         .auto_shrink([false, false])
         .max_height(scroll_h)
         .show(ui, |ui| {
-            let mut toggled_played_idx = None;
+            let toggled_played_idx: Option<usize> = None;
             let mut play_selection = false;
             let mut preview_selection = false;
             let mut action_move_up = None;
@@ -193,37 +193,7 @@ pub fn render_playlist_column(
                     state.selected_playlist_index = Some(idx);
                 }
 
-                let circle_rect = egui::Rect::from_center_size(
-                    egui::pos2(rect.max.x - 14.0, rect.center().y),
-                    Vec2::new(16.0, 16.0),
-                );
-                let circle_resp = ui
-                    .interact(
-                        circle_rect,
-                        ui.scope_id().with(("circle_btn", idx)),
-                        egui::Sense::click(),
-                    )
-                    .on_hover_text(if item.played {
-                        crate::ui::i18n::text(ui, "workspace-status-already-played-in-this-service-click-to-toggle")
-                    } else {
-                        crate::ui::i18n::text(ui, "workspace-status-not-played-yet-click-to-toggle")
-                    });
-
-                if circle_resp.hovered() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                }
-                if circle_resp.clicked() {
-                    toggled_played_idx = Some(idx);
-                }
-
-                crate::ui::components::paint_status_circle(
-                    ui.painter(),
-                    circle_rect.center(),
-                    crate::ui::components::STATUS_CIRCLE_RADIUS,
-                    item.played,
-                    circle_resp.hovered(),
-                    &theme,
-                );
+                // Thuthi: kein „gespielt“-Kreis in der Agenda.
 
                 let kind_icon = match item.kind {
                     PlaylistItemKind::Song => MUSIC_NOTE,
@@ -252,7 +222,7 @@ pub fn render_playlist_column(
                 if let Some((payload, after)) = crate::ui::components::drag_drop::reorder_target(ui, resp.rect, &theme, false, |source| matches!(source, crate::ui::components::drag_drop::DragSource::Playlist(ids) if !ids.contains(&item.id)))
                     && let crate::ui::components::drag_drop::DragSource::Playlist(ids) = &payload.source { reorder = Some((ids.clone(), item.id.clone(), after)); }
                 let title_x = rect.min.x + 26.0;
-                let max_text_x = rect.max.x - 30.0;
+                let max_text_x = rect.max.x - 8.0;
                 let avail_w = (max_text_x - title_x).max(10.0);
                 let text_clip = egui::Rect::from_min_max(
                     rect.min,
@@ -260,21 +230,27 @@ pub fn render_playlist_column(
                 );
                 let painter = ui.painter().with_clip_rect(text_clip);
                 let text_y = rect.center().y;
-                let (icon_color, title_color, subtitle_color) = if item.played {
-                    (
-                        theme.text_muted,
-                        theme.text_muted,
-                        theme.text_muted.linear_multiply(0.75),
-                    )
+                let (icon_color, title_color, subtitle_color) =
+                    (theme.icon_default, theme.text_primary, theme.text_muted);
+                // Thuthi: geprüfte Lieder (Ordner „Tamil Kontrolliert“) mit grünem Haken.
+                let checked = item.kind == PlaylistItemKind::Song && {
+                    let title = item.title.trim();
+                    let library = slide_deck.library();
+                    library
+                        .iter()
+                        .find(|song| song.title.trim() == title && song.artist == item.subtitle)
+                        .or_else(|| library.iter().find(|song| song.title.trim() == title))
+                        .is_some_and(|song| crate::core::models::song::is_checked_folder(&song.folder))
+                };
+                let (kind_icon_shown, icon_color) = if checked {
+                    let [r, g, b] = crate::core::models::song::CHECKED_GREEN;
+                    let green = egui::Color32::from_rgb(r, g, b);
+                    (egui_phosphor::regular::CHECK_CIRCLE, green)
                 } else {
-                    (
-                        theme.icon_default,
-                        theme.text_primary,
-                        theme.text_muted,
-                    )
+                    (kind_icon, icon_color)
                 };
                 let icon_galley = painter.layout_no_wrap(
-                    kind_icon.to_string(),
+                    kind_icon_shown.to_string(),
                     egui::FontId::proportional(13.0),
                     icon_color,
                 );
@@ -287,7 +263,8 @@ pub fn render_playlist_column(
                 crate::ui::components::interaction::render_item_title_and_subtitle(
                     ui,
                     &painter,
-                    &item.title,
+                    // Thuthi: mehrzeilige Titel einzeilig (sonst erscheint ein Kästchen).
+                    &item.title.split('\n').map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" – "),
                     &item.subtitle,
                     egui::FontId::proportional(12.0),
                     egui::FontId::proportional(11.0),
@@ -303,10 +280,10 @@ pub fn render_playlist_column(
                     resp.on_hover_text(format!("{}\n{}", item.title, item.subtitle))
                 };
 
-                if resp.hovered() && !circle_resp.hovered() {
+                if resp.hovered() {
                     ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                 }
-                if resp.clicked() && !circle_resp.clicked() {
+                if resp.clicked() {
                     let (shift, ctrl) = ui.input(|i| (i.modifiers.shift, i.modifiers.ctrl || i.modifiers.command));
                     state.playlist_selection.click(item.id.clone(), &order, shift, ctrl);
                     state.selected_playlist_index = Some(idx);
@@ -338,18 +315,6 @@ pub fn render_playlist_column(
                         preview_selection = true;
                         ui.close();
                     }
-                    let status_label = if item.played {
-                        "workspace-mark-as-not-played"
-                    } else {
-                        "workspace-mark-as-played"
-                    };
-                    let status_icon = if item.played { CIRCLE } else { CHECK_CIRCLE };
-                    if context_menu_item(ui, status_icon, status_label, &theme).clicked() {
-                        toggled_played_idx = Some(idx);
-                        ui.close();
-                    }
-
-                    context_menu_separator(ui);
 
                     if idx > 0 {
                         if context_menu_item(ui, ARROW_UP, "workspace-move-up", &theme).clicked() {

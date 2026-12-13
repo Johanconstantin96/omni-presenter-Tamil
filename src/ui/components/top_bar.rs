@@ -42,15 +42,8 @@ pub fn render_top_bar(
             let mut reorder = None;
 
             // 1. "Atalhos" Header Label (Left)
-            let header_resp = ui.add(
-                egui::Label::new(
-                    egui::RichText::new(language.text("quick-title"))
-                        .size(12.5)
-                        .strong()
-                        .color(state.theme.text_primary),
-                )
-                .sense(egui::Sense::click()),
-            );
+            // Thuthi: ohne Beschriftung „Schnellleiste“ – nur ein unsichtbarer Bereich fürs Kontextmenü.
+            let (_, header_resp) = ui.allocate_exact_size(egui::vec2(4.0, 20.0), egui::Sense::click());
             header_resp.context_menu(|ui| {
                 context_menu_header(ui);
                 let theme = &state.theme;
@@ -132,14 +125,8 @@ pub fn render_top_bar(
                                 .color(state.theme.accent),
                             );
                         });
-                    } else {
-                        ui.label(
-                            egui::RichText::new(language.text("quick-empty"))
-                                .size(11.5)
-                                .italics()
-                                .color(state.theme.text_secondary.linear_multiply(0.6)),
-                        );
                     }
+                    // Thuthi: kein Hinweis „Keine angehefteten Elemente“.
                 } else {
                     egui::ScrollArea::horizontal()
                         .id_salt("quick_items_top_scroll")
