@@ -437,7 +437,9 @@ impl SlideDeck {
     }
 
     pub fn set_is_song(&mut self, is_song: bool) {
-        self.is_song = is_song;
+        // Thuthi: Bibelstellen (z. B. aus der Agenda) nie als Lied behandeln – sonst
+        // filtern die Liedtext-Filter der Ausgänge die zweite Sprache heraus.
+        self.is_song = is_song && !self.is_bible;
     }
 
     pub fn is_bible(&self) -> bool {

@@ -925,3 +925,31 @@ fn test_bible_vertical_alignment_directives_and_parsing() {
     let dirs_pt = parse_slide_directives(custom_pt);
     assert_eq!(dirs_pt.valign.as_deref(), Some("bottom"));
 }
+
+#[test]
+fn thuthi_agenda_bible_keeps_tamil_parallel() {
+    let mut state = ControlPanelState::default();
+    let mut deck = SlideDeck::default();
+    state.bible_version = "LUTHER1912".into();
+    state.settings.bible_settings.parallel_version = "OV1957".into();
+    state.bible_book = "Johannes".into();
+    state.bible_chapter = 3;
+    state.bible_verse = 16;
+    state.bible.verse_end = 16;
+    sync_preview(&mut state, &mut deck, true);
+    let preview = deck.preview_slide_text().to_owned();
+    println!("BIBELSEITE:\n{preview}\n---");
+    add_to_playlist(&mut state);
+    let item = state.playlist.last().unwrap().clone();
+    println!("AGENDA-INHALT:\n{}\n---", item.content);
+    let mut agenda_deck = SlideDeck::default();
+    item.preview(&mut agenda_deck).unwrap();
+    println!("AGENDA-FOLIE:\n{}\n---", agenda_deck.preview_slide_text());
+    assert!(item.content.contains("தேவன்"), "Tamil fehlt im Agenda-Eintrag");
+    assert!(agenda_deck.preview_slide_text().contains("தேவன்"), "Tamil fehlt auf der Agenda-Folie");
+    // Projizieren aus der Liedtext-Vorschau darf eine Bibelstelle nicht zum Lied machen.
+    agenda_deck.set_is_song(true);
+    agenda_deck.project_preview_slide(0);
+    assert!(agenda_deck.is_bible());
+    assert!(!agenda_deck.is_live_song(), "Bibel aus der Agenda wird als Lied gefiltert");
+}

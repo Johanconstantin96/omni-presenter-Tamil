@@ -533,11 +533,12 @@ fn silvester_countdown_counts_to_target_and_shows_greeting() {
     assert!(after.layers[0].content.text_at(target + 1_000).unwrap().starts_with("Happy New Year"));
     // Zeichnen vor und nach Mitternacht darf nicht abstürzen
     let ctx = egui::Context::default();
-    let _ = ctx.run_ui(Default::default(), |ui| {
+    let mut output = ctx.run_ui(Default::default(), |ui| {
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0));
         crate::render::design::festive::paint(ui.painter(), rect, target - 5_000, Some(target));
         crate::render::design::festive::paint(ui.painter(), rect, target + 5_000, Some(target));
     });
+    output.textures_delta.clear();
 }
 
 #[test]
