@@ -484,6 +484,20 @@ pub fn render_lyrics_column(
                         };
                         ui.ctx()
                             .data_mut(|d| d.insert_temp(card_id, interact.hovered()));
+                        // Thuthi: bei Pfeiltasten-Navigation mit der Auswahl mitscrollen.
+                        if is_preview {
+                            let marker = egui::Id::unique("thuthi_lyrics_last_preview");
+                            let key = (slide_deck.title().to_string(), index);
+                            let last = ui.ctx().data(|d| d.get_temp::<(String, usize)>(marker));
+                            if last.as_ref() != Some(&key) {
+                                if last.as_ref().is_some_and(|(title, _)| *title == key.0)
+                                    && !ui.clip_rect().contains_rect(interact.rect)
+                                {
+                                    interact.scroll_to_me(Some(egui::Align::Center));
+                                }
+                                ui.ctx().data_mut(|d| d.insert_temp(marker, key));
+                            }
+                        }
                         if interact.hovered() {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                         }
