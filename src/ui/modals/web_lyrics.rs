@@ -654,6 +654,11 @@ fn render_song_result_card(
                 track.artist_name.clone()
             };
 
+            // Thuthi: Quelle (Liederseite) direkt in der Trefferliste anzeigen
+            let subtitle = match track.album_name.as_deref().filter(|a| a.contains('.')) {
+                Some(source) => format!("{subtitle} · {source}"),
+                None => subtitle,
+            };
             let dur = track.formatted_duration();
             let desc = if dur.is_empty() {
                 subtitle
