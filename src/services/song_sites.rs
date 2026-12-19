@@ -669,6 +669,27 @@ fn track_from(site: Site, url: &str, song: SiteSong) -> LrcLibTrack {
     }
 }
 
+/// Welche bekannte Seite gehört zu diesem Link?
+pub fn site_for_url(url: &str) -> Option<Site> {
+    let host = url.split("://").nth(1)?.split('/').next()?.trim_start_matches("www.");
+    SITES.into_iter().find(|site| site.label() == host)
+}
+
+/// Liedtext von einem beliebigen Link übernehmen (Tamil + Umschrift, falls vorhanden).
+pub fn import_link(url: &str) -> Result<LrcLibTrack, String> {
+    let page = fetch(url).map_err(|e| format!("Seite konnte nicht geladen werden: {e}"))?;
+    let site = site_for_url(url);
+    let song = extract_song(&page, site)
+        .ok_or_else(|| "Auf dieser Seite wurde kein tamilischer Liedtext gefunden.".to_string())?;
+    let mut track = track_from(site.unwrap_or(Site::TamilChristianSongs), url, song);
+    if site.is_none() {
+        let host = url.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or(url);
+        let tamil_only = track.album_name.as_deref().is_some_and(|a| a.contains("nur Tamil"));
+        track.album_name = Some(if tamil_only { format!("{host} · nur Tamil") } else { host.to_string() });
+    }
+    Ok(track)
+}
+
 /// Sucht auf allen Liederseiten parallel und lädt die besten Treffer.
 // ---------------------------------------------------------------- Schreibvarianten
 
@@ -801,6 +822,10 @@ pub fn search_all(query: &str) -> Result<Vec<LrcLibTrack>, String> {
     let query = query.trim().to_string();
     if query.is_empty() {
         return Ok(Vec::new());
+    }
+    // Thuthi: eingefügter Link → genau diese Seite laden und aufbereiten.
+    if query.starts_with("http://") || query.starts_with("https://") {
+        return import_link(&query).map(|track| vec![track]);
     }
     let handles: Vec<_> = SITES
         .iter()

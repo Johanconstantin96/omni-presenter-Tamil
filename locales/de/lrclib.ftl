@@ -16,7 +16,7 @@ lrclib-instrumental = Instrumentalstück (kein Text)
 
 lrclib-instrumental-badge = INST
 
-lrclib-live-search-hint = Liedtitel eingeben, z. B. Uyirodu Ezhundhavarae …
+lrclib-live-search-hint = Liedtitel oder Link einfügen, z. B. Uyirodu Ezhundhavarae …
 
 lrclib-no-lyrics-available = Für dieses Stück ist kein Text verfügbar.
 

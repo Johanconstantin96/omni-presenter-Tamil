@@ -80,3 +80,13 @@ fn song_sites_spelling_variants_find_the_usual_tanglish() {
     assert!(similarity("ujirodu ezhunthavare", "Uyirodu Ezhundhavarae") > 0.99);
     assert!(similarity("ujirodu ezhunthavare", "Naan Uyirodu Irukkum") < 0.6);
 }
+
+#[test]
+fn song_sites_links_are_recognised() {
+    assert_eq!(site_for_url("https://www.christsquare.com/tamil-christian-songs/x/"), Some(Site::ChristSquare));
+    assert_eq!(site_for_url("https://tamilchristiansongs.in/lyrics/x/"), Some(Site::TamilChristianSongs));
+    assert_eq!(site_for_url("https://example.org/lied"), None);
+    // unbekannte Seite: allgemeine Erkennung funktioniert auch ohne Seitenangabe
+    let song = extract_song(&fixture("tcs_song.html"), None).unwrap();
+    assert!(song.has_transliteration);
+}
