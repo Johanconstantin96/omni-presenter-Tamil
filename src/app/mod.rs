@@ -130,6 +130,10 @@ impl PresentationApp {
         // Thuthi: externe Dateien (Hintergründe, Medien, Logo) in den App-Ordner holen,
         // damit nur ein Ordner kopiert werden muss.
         bundle_external_files(&mut control_state, &db);
+        // Thuthi: bei jedem Start mit der Standard-Agenda beginnen (Countdown, Intro, Bibel).
+        control_state.playlist = control_state.thuthi_agenda_template();
+        control_state.selected_playlist_index = Some(0);
+        control_state.capture_profiles();
 
         // Aradhanai v2: Zeilen nie automatisch umbrechen, sondern Schrift so groß
         // wie möglich an die Folie anpassen (Modus „Anpassen“), auf allen Designs.

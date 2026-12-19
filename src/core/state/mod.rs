@@ -659,6 +659,55 @@ impl ControlPanelState {
         };
     }
 
+    /// Thuthi: Standard-Agenda bei jedem Start – Gottesdienst-Countdown, Intro-Video
+    /// (erste Mediendatei mit „intro“ im Namen) und Bibel. Lieder kommen danach dazu.
+    pub fn thuthi_agenda_template(&self) -> Vec<crate::core::models::PlaylistItem> {
+        use crate::core::models::{PlaylistItem, PlaylistItemKind};
+        let mut items = vec![PlaylistItem {
+            id: crate::core::preferences::new_id("design"),
+            title: "Gottesdienst-Countdown".into(),
+            subtitle: self.settings.language.text("workspace-design").to_string(),
+            kind: PlaylistItemKind::Design,
+            played: false,
+            content: "thuthi_gottesdienst".into(),
+        }];
+        if let Some(intro) = self.media_items.iter().find(|m| {
+            m.title.to_lowercase().contains("intro") || m.file_path.to_lowercase().contains("intro")
+        }) {
+            items.push(PlaylistItem {
+                id: crate::core::preferences::new_id("media"),
+                title: intro.title.clone(),
+                subtitle: intro.file_type.clone(),
+                kind: PlaylistItemKind::Media,
+                played: false,
+                content: intro.file_path.clone(),
+            });
+        }
+        let bible = self
+            .custom_texts
+            .iter()
+            .find(|t| t.title.trim().eq_ignore_ascii_case("bibel"));
+        items.push(match bible {
+            Some(text) => PlaylistItem {
+                id: crate::core::preferences::new_id("text"),
+                title: text.title.clone(),
+                subtitle: "Texte".into(),
+                kind: PlaylistItemKind::Text,
+                played: false,
+                content: text.content.clone(),
+            },
+            None => PlaylistItem {
+                id: crate::core::preferences::new_id("separator"),
+                title: "Bibel".into(),
+                subtitle: String::new(),
+                kind: PlaylistItemKind::Separator,
+                played: false,
+                content: String::new(),
+            },
+        });
+        items
+    }
+
     fn apply_service_profile(&mut self) {
         let service = self.settings.service().clone();
         let session_date = service.current_session_date();
