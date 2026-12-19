@@ -2,7 +2,7 @@ use crate::{
     core::{slides::SlideDeck, state::ControlPanelState},
     services::{
         db::AppDb,
-        lrclib::{self, LrcLibTrack},
+        lrclib::LrcLibTrack,
         tasks::BackgroundTask,
     },
     ui::{components::dialog, theme::AppTheme},
@@ -55,12 +55,12 @@ pub fn render_web_lyrics_modal(
     let mut should_import_and_edit = false;
     let mut trigger_search = false;
 
-    // 2. Dynamic live search debounce (400ms)
+    // 2. Live-Suche mit Pause (Thuthi: 1,2 s, weil mehrere Liederseiten abgefragt werden)
     let query_trimmed = state.web_lyrics_search.query.trim().to_string();
     if let Some(keystroke) = state.web_lyrics_search.last_keystroke {
-        if keystroke.elapsed() >= Duration::from_millis(400) {
+        if keystroke.elapsed() >= Duration::from_millis(1200) {
             state.web_lyrics_search.last_keystroke = None;
-            if query_trimmed.len() >= 2
+            if query_trimmed.len() >= 4
                 && query_trimmed != state.web_lyrics_search.last_searched_query
             {
                 trigger_search = true;
@@ -387,7 +387,8 @@ pub fn render_web_lyrics_modal(
 
         let q = query_trimmed;
         let task = BackgroundTask::spawn_with_repaint(ctx, move || {
-            lrclib::search_lyrics(&q, None)
+            // Thuthi: tamilische Liederseiten (Tamil + Umschrift), sonst LRCLIB
+            crate::services::song_sites::search_all(&q)
         });
         state.web_lyrics_search.task = Some(task);
     }
@@ -419,8 +420,18 @@ pub fn render_web_lyrics_modal(
                     let _ = app_db.add_song_full(&title, &artist, &lyrics, &folder, "");
                     deck.reload_from_db(app_db);
                 } else {
-                    deck.add_or_update_song(title.clone(), artist, lyrics);
+                    deck.add_or_update_song(title.clone(), artist.clone(), lyrics.clone());
                 }
+                // Thuthi: direkt ans Ende der Agenda hängen und auswählen – sofort spielbar.
+                state.playlist.push(crate::core::models::PlaylistItem {
+                    id: crate::core::preferences::new_id("song"),
+                    title: title.clone(),
+                    subtitle: artist,
+                    content: lyrics,
+                    kind: crate::core::models::PlaylistItemKind::Song,
+                    played: false,
+                });
+                state.selected_playlist_index = Some(state.playlist.len() - 1);
                 state.selected_tab = 0;
                 state.notify(language.format("lrclib-imported-success", &[("title", &title)]));
             }
@@ -847,6 +858,7 @@ mod tests {
             instrumental: false,
             plain_lyrics: Some("Amazing grace how sweet the sound\nThat saved a wretch like me\n\nI once was lost but now am found\nWas blind but now I see".into()),
             synced_lyrics: None,
+            prepared_text: None,
         });
         state.web_lyrics_search.selected_index = Some(0);
 
@@ -882,6 +894,7 @@ mod tests {
             instrumental: false,
             plain_lyrics: Some("You call me out upon the waters\nThe great unknown\nWhere feet may fail".into()),
             synced_lyrics: None,
+            prepared_text: None,
         });
         state.web_lyrics_search.selected_index = Some(0);
 

@@ -21,6 +21,9 @@ pub struct LrcLibTrack {
     pub plain_lyrics: Option<String>,
     #[serde(rename = "syncedLyrics", default)]
     pub synced_lyrics: Option<String>,
+    /// Thuthi: fertig aufbereiteter Text (Tamil + Umschrift) von den Liederseiten.
+    #[serde(skip)]
+    pub prepared_text: Option<String>,
 }
 
 impl LrcLibTrack {
@@ -47,6 +50,9 @@ impl LrcLibTrack {
 
     /// Returns properly formatted lyrics divided into presentation strophes separated by `\n\n`.
     pub fn lyrics_text(&self) -> String {
+        if let Some(text) = &self.prepared_text {
+            return text.clone();
+        }
         format_lyrics_into_strophes(self.plain_lyrics.as_deref(), self.synced_lyrics.as_deref())
     }
 

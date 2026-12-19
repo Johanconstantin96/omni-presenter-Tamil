@@ -8,15 +8,15 @@ lrclib-error-prefix = Fehler bei der Suche: { $error }
 
 lrclib-import-and-edit = Importieren & bearbeiten
 
-lrclib-import-button = In Bibliothek importieren
+lrclib-import-button = Übernehmen (Bibliothek + Agenda)
 
-lrclib-imported-success = Lied „{ $title }“ erfolgreich importiert.
+lrclib-imported-success = „{ $title }“ übernommen und ans Ende der Agenda gelegt.
 
 lrclib-instrumental = Instrumentalstück (kein Text)
 
 lrclib-instrumental-badge = INST
 
-lrclib-live-search-hint = Nach Titel, Interpret oder Textstelle suchen (live)...
+lrclib-live-search-hint = Liedtitel eingeben, z. B. Uyirodu Ezhundhavarae …
 
 lrclib-no-lyrics-available = Für dieses Stück ist kein Text verfügbar.
 
@@ -28,7 +28,7 @@ lrclib-preview-placeholder = Wähle links ein Lied, um die formatierten Strophen
 
 lrclib-query-hint = Liedtitel oder Textstelle...
 
-lrclib-ready-subtitle = Tippe oben, um Liedtexte in Echtzeit auf LRCLIB zu suchen.
+lrclib-ready-subtitle = Sucht auf tamilchristiansongs.in, christsquare.com und chordsver.com – Tamil und Umschrift werden automatisch aufbereitet.
 
 lrclib-ready-title = Bereit zur Suche
 
@@ -38,17 +38,17 @@ lrclib-retry = Erneut versuchen
 
 lrclib-search-button = Suchen
 
-lrclib-searching = Liedtexte werden auf LRCLIB gesucht...
+lrclib-searching = Liederseiten werden durchsucht …
 
 lrclib-select-hint = Wähle ein Lied aus der Liste, um den Text anzuzeigen.
 
-lrclib-server-busy = Der LRCLIB-Server ist ausgelastet. Bitte versuch es gleich noch einmal.
+lrclib-server-busy = Die Liederseite ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.
 
 lrclib-strophe-label = Folie { $number }
 
 lrclib-strophes-count = { $count } Strophen
 
-lrclib-subtitle = Liedtexte über LRCLIB suchen und importieren.
+lrclib-subtitle = Tamilische Lieder online suchen und mit einem Klick übernehmen.
 
 lrclib-synced-badge = SYNC
 

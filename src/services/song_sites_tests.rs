@@ -1,0 +1,69 @@
+use super::*;
+
+fn fixture(name: &str) -> String {
+    let path = format!("{}/tests/fixtures/song_sites/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(path).unwrap()
+}
+
+#[test]
+fn song_sites_tcs_search_finds_song_pages() {
+    let hits = parse_search(Site::TamilChristianSongs, &fixture("tcs_search.html"), "uyirodu ezhundhavarae");
+    assert!(!hits.is_empty());
+    assert!(hits.iter().all(|h| h.url.starts_with("https://tamilchristiansongs.in/lyrics/")));
+    assert!(
+        hits.iter().take(4).any(|h| h.url.ends_with("/lyrics/uyirodu-ezhundhavarae/")),
+        "{hits:#?}"
+    );
+}
+
+#[test]
+fn song_sites_tcs_song_pairs_tamil_and_transliteration() {
+    let song = extract_song(&fixture("tcs_song.html"), Some(Site::TamilChristianSongs)).unwrap();
+    println!("{}\n---\n{}", song.title, song.text);
+    assert_eq!(song.title, "Uyirodu Ezhundhavarae");
+    assert!(song.has_transliteration);
+    let stanzas: Vec<&str> = song.text.split("\n\n").collect();
+    assert_eq!(stanzas.len(), 6, "Refrain + 5 Strophen");
+    assert!(stanzas[0].starts_with("#*Refrain\n"), "{:?}", &stanzas[0][..40.min(stanzas[0].len())]);
+    assert!(stanzas[0].contains("எழுந்தவரே"));
+    assert!(stanzas[0].contains("\u{200D}\nUyirodu ezhundhavarae"));
+    assert!(stanzas[1].starts_with("#*Strophe\nமரணத்தை ஜெயித்தவரே"), "Nummer entfernt");
+    assert!(stanzas[1].contains("\nMaranathai Jeyithavarae"));
+}
+
+#[test]
+fn song_sites_christsquare_search_and_song() {
+    let hits = parse_search(Site::ChristSquare, &fixture("cs_search.html"), "uyirodu");
+    assert!(!hits.is_empty());
+    assert!(hits.iter().all(|h| h.url.starts_with("https://www.christsquare.com/tamil-christian-songs/")));
+    let song = extract_song(&fixture("cs_song.html"), Some(Site::ChristSquare)).unwrap();
+    println!("{} / {}\n---\n{}", song.title, song.artist, song.text);
+    assert_eq!(song.title, "Azhage");
+    assert!(song.artist.contains("Suresh Jebaraj"));
+    assert!(song.text.starts_with("காலங்கள் உருவாகுமுன் என்னைக்கண்டீரே"));
+    assert!(song.has_transliteration, "Umschrift aus „Lyrics in English“");
+    assert!(song.text.contains("\u{200D}\nKaalangal uruvaagumun ennaikkandeere"));
+}
+
+#[test]
+fn song_sites_chordsver_search_and_song() {
+    let hits = parse_search(Site::ChordsVer, &fixture("cv_search.html"), "ebenesarae");
+    assert_eq!(hits.first().map(|h| h.url.as_str()), Some("https://www.chordsver.com/john-jebaraj/ebenesarae-lyrics-chords"));
+    let song = extract_song(&fixture("cv_song.html"), Some(Site::ChordsVer)).unwrap();
+    println!("{} / {}\n---\n{}", song.title, song.artist, song.text);
+    assert_eq!(song.title, "Ebenesarae");
+    assert_eq!(song.artist, "John Jebaraj");
+    assert!(song.text.contains("நானும் என் வீடும்"));
+    assert!(!song.text.contains("Dm"), "Akkorde entfernt");
+}
+
+#[test]
+fn song_sites_chord_lines_are_detected() {
+    assert!(is_chord_line("Dm       C"));
+    assert!(is_chord_line("  Bb     C      Dm"));
+    assert!(is_chord_line("KEY: Dm | [136 BPM]"));
+    assert!(is_chord_line("F#m7 G/B Asus4"));
+    assert!(!is_chord_line("Ebenesarae Ebenesarae"));
+    assert!(!is_chord_line("Am I alone"));
+}
+
