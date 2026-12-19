@@ -67,3 +67,16 @@ fn song_sites_chord_lines_are_detected() {
     assert!(!is_chord_line("Am I alone"));
 }
 
+
+#[test]
+fn song_sites_spelling_variants_find_the_usual_tanglish() {
+    let v = word_variants("ujirodu");
+    assert!(v.contains(&"uyirodu".to_string()), "{v:?}");
+    let v = word_variants("ezhunthavare");
+    assert!(v.iter().any(|w| w == "ezhundhavare" || w == "ezhunthavarae"), "{v:?}");
+    let q = query_variants("ujirodu ezhunthavare");
+    assert!(q.contains(&"uyirodu".to_string()), "{q:?}");
+    assert_eq!(spelling_key("Ezhundhavarae"), spelling_key("elunthavare"));
+    assert!(similarity("ujirodu ezhunthavare", "Uyirodu Ezhundhavarae") > 0.99);
+    assert!(similarity("ujirodu ezhunthavare", "Naan Uyirodu Irukkum") < 0.6);
+}

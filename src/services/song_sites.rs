@@ -670,6 +670,133 @@ fn track_from(site: Site, url: &str, song: SiteSong) -> LrcLibTrack {
 }
 
 /// Sucht auf allen Liederseiten parallel und lädt die besten Treffer.
+// ---------------------------------------------------------------- Schreibvarianten
+
+/// Ähnlich klingende Tanglish-Schreibweisen (beide Richtungen werden probiert).
+const SPELLING_RULES: &[(&str, &str)] = &[
+    ("j", "y"),
+    ("zh", "l"),
+    ("zh", "z"),
+    ("th", "t"),
+    ("dh", "d"),
+    ("ndh", "nth"),
+    ("ae", "e"),
+    ("ae", "ay"),
+    ("oo", "u"),
+    ("ee", "i"),
+    ("w", "v"),
+    ("sh", "s"),
+    ("aa", "a"),
+];
+
+/// Vergleichsschlüssel: Schreibvarianten auf eine Form bringen (für die Sortierung).
+pub fn spelling_key(word: &str) -> String {
+    let mut w = word.to_lowercase();
+    for (from, to) in [
+        ("zh", "l"), ("z", "l"), ("j", "y"), ("th", "t"), ("dh", "d"), ("ae", "e"),
+        ("ay", "e"), ("ee", "i"), ("oo", "u"), ("w", "v"), ("sh", "s"), ("kh", "k"),
+        ("gh", "g"), ("bh", "b"), ("ph", "p"),
+        // Tamil-Schrift unterscheidet stimmhaft/stimmlos nicht (த = th/dh, க = k/g, ப = p/b)
+        ("d", "t"), ("g", "k"), ("b", "p"),
+    ] {
+        w = w.replace(from, to);
+    }
+    let mut out = String::new();
+    for c in w.chars().filter(|c| c.is_alphanumeric()) {
+        if !out.ends_with(c) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Schreibvarianten eines Wortes (ohne das Wort selbst), wahrscheinlichste zuerst.
+pub fn word_variants(word: &str) -> Vec<String> {
+    let word = word.to_lowercase();
+    let mut out: Vec<String> = Vec::new();
+    let mut push = |v: String, out: &mut Vec<String>| {
+        if v != word && !v.is_empty() && !out.contains(&v) {
+            out.push(v);
+        }
+    };
+    for (a, b) in SPELLING_RULES {
+        if word.contains(a) {
+            push(word.replace(a, b), &mut out);
+        }
+        if word.contains(b) {
+            push(word.replace(b, a), &mut out);
+        }
+    }
+    // zwei Regeln kombiniert (z. B. „ujirodu ezhunthavare“ → „…ezhundhavarae“)
+    let singles = out.clone();
+    for first in singles.iter().take(6) {
+        for (a, b) in SPELLING_RULES {
+            if first.contains(a) {
+                push(first.replace(a, b), &mut out);
+            }
+            if first.contains(b) {
+                push(first.replace(b, a), &mut out);
+            }
+        }
+    }
+    out
+}
+
+/// Suchbegriffe für den zweiten Versuch: das längste Wort in seinen Varianten.
+pub fn query_variants(query: &str) -> Vec<String> {
+    let mut words: Vec<&str> = query.split_whitespace().filter(|w| w.chars().count() >= 4).collect();
+    words.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
+    let mut out = Vec::new();
+    for word in words.into_iter().take(2) {
+        for variant in word_variants(word) {
+            if !out.contains(&variant) {
+                out.push(variant);
+            }
+        }
+    }
+    out
+}
+
+/// Wie gut passt ein Titel zur ursprünglichen Eingabe (0..1)?
+pub fn similarity(query: &str, title: &str) -> f32 {
+    let q: Vec<String> = query.split_whitespace().map(spelling_key).filter(|w| w.len() >= 2).collect();
+    let t: Vec<String> = title.split_whitespace().map(spelling_key).collect();
+    if q.is_empty() {
+        return 0.0;
+    }
+    let hit = q
+        .iter()
+        .filter(|qw| t.iter().any(|tw| tw.starts_with(qw.as_str()) || qw.starts_with(tw.as_str()) || edit_distance(qw, tw) <= 1))
+        .count();
+    hit as f32 / q.len() as f32
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.iter().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, cb) in b.iter().enumerate() {
+            cur.push((prev[j] + usize::from(ca != cb)).min(prev[j + 1] + 1).min(cur[j] + 1));
+        }
+        prev = cur;
+    }
+    prev[b.len()]
+}
+
+/// Höchstens so viele zusätzliche Anfragen pro Seite für Schreibvarianten.
+const MAX_VARIANT_REQUESTS: usize = 8;
+
+fn search_site(site: Site, query: &str) -> Vec<Hit> {
+    fetch(&site.search_url(query))
+        .map(|html| parse_search(site, &html, query))
+        .unwrap_or_default()
+}
+
+/// Sucht auf allen Liederseiten parallel und lädt die besten Treffer.
+/// Findet eine Seite nichts, werden typische Tanglish-Schreibvarianten probiert
+/// (z. B. „ujirodu“ → „uyirodu“).
 pub fn search_all(query: &str) -> Result<Vec<LrcLibTrack>, String> {
     let query = query.trim().to_string();
     if query.is_empty() {
@@ -680,16 +807,41 @@ pub fn search_all(query: &str) -> Result<Vec<LrcLibTrack>, String> {
         .map(|&site| {
             let query = query.clone();
             std::thread::spawn(move || -> Vec<LrcLibTrack> {
-                let Ok(html) = fetch(&site.search_url(&query)) else { return Vec::new() };
-                let hits: Vec<Hit> = parse_search(site, &html, &query).into_iter().take(PAGES_PER_SITE).collect();
+                let mut hits = search_site(site, &query);
+                let mut used_variant = None;
+                if hits.is_empty() {
+                    for variant in query_variants(&query).into_iter().take(MAX_VARIANT_REQUESTS) {
+                        hits = search_site(site, &variant);
+                        if !hits.is_empty() {
+                            used_variant = Some(variant);
+                            break;
+                        }
+                    }
+                }
+                // Treffer, die der ursprünglichen Eingabe am ähnlichsten sind, zuerst
+                if used_variant.is_some() {
+                    hits.sort_by(|a, b| {
+                        similarity(&query, &b.title)
+                            .partial_cmp(&similarity(&query, &a.title))
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    });
+                }
+                let hits: Vec<Hit> = hits.into_iter().take(PAGES_PER_SITE).collect();
                 let pages: Vec<_> = hits
                     .into_iter()
                     .map(|hit| {
+                        let variant = used_variant.clone();
                         std::thread::spawn(move || {
                             fetch(&hit.url)
                                 .ok()
                                 .and_then(|page| extract_song(&page, Some(site)))
-                                .map(|song| track_from(site, &hit.url, song))
+                                .map(|song| {
+                                    let mut track = track_from(site, &hit.url, song);
+                                    if let (Some(v), Some(album)) = (variant, track.album_name.as_mut()) {
+                                        album.push_str(&format!(" · gesucht als „{v}“"));
+                                    }
+                                    track
+                                })
                         })
                     })
                     .collect();
@@ -698,8 +850,15 @@ pub fn search_all(query: &str) -> Result<Vec<LrcLibTrack>, String> {
         })
         .collect();
     let mut tracks: Vec<LrcLibTrack> = handles.into_iter().filter_map(|h| h.join().ok()).flatten().collect();
-    // Mit Umschrift zuerst
-    tracks.sort_by_key(|t| t.album_name.as_deref().is_some_and(|a| a.contains("nur Tamil")));
+    // Mit Umschrift zuerst, dann nach Ähnlichkeit zur Eingabe
+    tracks.sort_by(|a, b| {
+        let tamil_only = |t: &LrcLibTrack| t.album_name.as_deref().is_some_and(|a| a.contains("nur Tamil"));
+        tamil_only(a).cmp(&tamil_only(b)).then(
+            similarity(&query, b.title())
+                .partial_cmp(&similarity(&query, a.title()))
+                .unwrap_or(std::cmp::Ordering::Equal),
+        )
+    });
     // Doppelte Lieder (gleicher Text) entfernen
     let mut seen = std::collections::HashSet::new();
     tracks.retain(|t| seen.insert(t.prepared_text.clone()));
