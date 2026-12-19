@@ -2,6 +2,17 @@ use crate::core::layout::{ContainerKind, DropZone, LayoutTree};
 use crate::core::models::{PlaylistItem, QuickItem};
 use serde::{Deserialize, Serialize};
 
+fn default_service_start() -> String {
+    "10:00".into()
+}
+
+/// „HH:MM“ → Minuten nach Mitternacht.
+pub fn parse_clock_time(text: &str) -> Option<u32> {
+    let (h, m) = text.trim().split_once([':', '.'])?;
+    let (h, m): (u32, u32) = (h.trim().parse().ok()?, m.trim().parse().ok()?);
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
 pub fn new_id(prefix: &str) -> String {
     static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let time = std::time::SystemTime::now()
@@ -655,6 +666,9 @@ pub struct AppSettings {
     /// nächste Zeile z. B. innerhalb einer Leinwand/Tafel, wenn das Beamerbild größer ist.
     #[serde(default)]
     pub monitor_margins: std::collections::HashMap<String, [f32; 4]>,
+    /// Thuthi: Gottesdienstbeginn für den Countdown („HH:MM“).
+    #[serde(default = "default_service_start")]
+    pub service_start_time: String,
     /// Thuthi: Design pro Agenda-Eintrag (Eintrags-ID → Design-ID). Ohne Eintrag gilt Schwarz.
     #[serde(default)]
     pub agenda_item_designs: std::collections::HashMap<String, String>,
@@ -726,6 +740,7 @@ impl Default for AppSettings {
             chroma_monitors: Vec::new(),
             stage_info_monitors: Vec::new(),
             monitor_margins: std::collections::HashMap::new(),
+            service_start_time: default_service_start(),
             editor_sidebar_width: 0.0,
             agenda_item_designs: std::collections::HashMap::new(),
             content_designs: std::collections::HashMap::new(),

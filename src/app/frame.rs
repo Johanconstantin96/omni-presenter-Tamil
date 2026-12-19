@@ -27,6 +27,10 @@ impl PresentationApp {
             self.process_incoming_import(&path);
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
+        // Thuthi: Gottesdienstbeginn für den Countdown aus den Einstellungen übernehmen.
+        if let Some(minutes) = crate::core::preferences::parse_clock_time(&self.control_state.settings.service_start_time) {
+            crate::core::design::SERVICE_START_MINUTES.store(minutes, std::sync::atomic::Ordering::Relaxed);
+        }
         // Thuthi: Design pro Element (Agenda-Eintrag), Standard Schwarz.
         self.control_state
             .sync_item_design(self.slide_deck.title(), self.slide_deck.raw_text(), self.slide_deck.is_bible());

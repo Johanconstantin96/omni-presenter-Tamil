@@ -522,6 +522,14 @@ fn silvester_countdown_counts_to_target_and_shows_greeting() {
     let designs = thuthi_clock_designs();
     assert!(designs.iter().any(|d| d.id == "thuthi_silvester"));
     assert!(designs.iter().any(|d| d.id == "thuthi_uhr"));
+    // Gottesdienst-Countdown: zählt bis zur Uhrzeit, danach 3 h lang 0 (schwarz), dann nächster Tag
+    let service = designs.iter().find(|d| d.id == "thuthi_gottesdienst").unwrap();
+    assert_eq!(service.background_mode, crate::render::design::festive::SERVICE_MODE);
+    assert_eq!(crate::core::preferences::parse_clock_time("10:30"), Some(630));
+    assert_eq!(crate::core::preferences::parse_clock_time("25:00"), None);
+    let now = chrono::Local::now().timestamp_millis() as u64;
+    let start = crate::core::design::next_service_start(now, 600);
+    assert!(start + 3 * 3600 * 1000 > now && start <= now + 24 * 3600 * 1000);
     // festlich: Nachthimmel mit Feuerwerk; ab Mitternacht nur noch „Happy New Year“
     let silvester = designs.iter().find(|d| d.id == "thuthi_silvester").unwrap();
     assert_eq!(silvester.background_mode, crate::render::design::festive::MODE);

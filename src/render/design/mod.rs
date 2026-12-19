@@ -152,6 +152,19 @@ pub fn paint_themed(
     scene: &DesignDocument,
     themes: &[crate::core::models::PresentationTheme],
 ) {
+    // Thuthi: Gottesdienst-Countdown – nach Beginn nur noch schwarz (Logo kommt vom Ausgang).
+    if scene.background_mode == festive::SERVICE_MODE {
+        let now = now_ms();
+        let started = festive::service_started(scene, now);
+        festive::paint_service(painter, rect, started);
+        if !started {
+            let mut fg = scene.clone();
+            fg.background_mode = "transparent".into();
+            paint(painter, rect, &fg);
+        }
+        painter.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+        return;
+    }
     // Thuthi: festlicher Silvester-Hintergrund mit Feuerwerk.
     if scene.background_mode == festive::MODE {
         let now = now_ms();

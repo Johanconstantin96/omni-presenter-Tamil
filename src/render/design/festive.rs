@@ -5,6 +5,32 @@ use eframe::egui::{self, Color32, Pos2, Rect, Shape, Stroke, Vec2};
 
 /// Hintergrundmodus, der diesen Effekt auslöst.
 pub const MODE: &str = "silvester";
+/// Thuthi: Gottesdienst-Countdown – dunkler Hintergrund, nach Beginn nur noch schwarz.
+pub const SERVICE_MODE: &str = "gottesdienst";
+
+/// Gottesdienst-Countdown: ruhiger dunkler Verlauf mit sanftem Türkis-Leuchten.
+pub fn paint_service(painter: &egui::Painter, rect: Rect, started: bool) {
+    let painter = painter.with_clip_rect(painter.clip_rect().intersect(rect));
+    if started {
+        painter.rect_filled(rect, 0.0, Color32::BLACK);
+        return;
+    }
+    gradient(&painter, rect, Color32::from_rgb(6, 20, 24), Color32::from_rgb(1, 3, 5));
+    glow(
+        &painter,
+        Pos2::new(rect.center().x, rect.bottom() + rect.height() * 0.2),
+        rect.width() * 0.55,
+        Color32::from_rgba_unmultiplied(20, 184, 166, 90),
+    );
+}
+
+/// Ist der Gottesdienst-Countdown abgelaufen?
+pub fn service_started(scene: &crate::core::design::DesignDocument, now_ms: u64) -> bool {
+    scene.layers.iter().any(|layer| match &layer.content {
+        crate::core::design::LayerContent::Countdown(c) => c.daily_service && c.remaining(now_ms) == 0,
+        _ => false,
+    })
+}
 
 fn hash(mut x: u64) -> u64 {
     x ^= x >> 33;

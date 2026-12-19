@@ -19,6 +19,33 @@ pub(super) fn outputs(
     db: Option<&crate::services::db::AppDb>,
 ) {
     let language = draft.language;
+    // Thuthi: Gottesdienst-Countdown – Beginn einstellen.
+    card(ui, theme, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(format!("{}  Gottesdienst-Countdown", egui_phosphor::regular::TIMER))
+                    .size(13.5)
+                    .strong()
+                    .color(theme.text_primary),
+            );
+            ui.add_space(12.0);
+            ui.label(RichText::new("Beginn um").color(theme.text_secondary));
+            let valid = crate::core::preferences::parse_clock_time(&draft.service_start_time).is_some();
+            ui.add(
+                egui::TextEdit::singleline(&mut draft.service_start_time)
+                    .desired_width(60.0)
+                    .hint_text("10:00")
+                    .text_color(if valid { theme.text_primary } else { egui::Color32::from_rgb(248, 113, 113) }),
+            );
+            ui.label(RichText::new("Uhr").color(theme.text_secondary));
+        });
+        ui.label(
+            RichText::new("Design „Gottesdienst-Countdown“ live schalten: zählt bis zu dieser Uhrzeit, danach schwarz mit Logo.")
+                .size(11.5)
+                .color(theme.text_muted),
+        );
+    });
+    ui.add_space(8.0);
     card(ui, theme, |ui| {
         ui.horizontal(|ui| {
             let (icon_rect, _) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), egui::Sense::hover());

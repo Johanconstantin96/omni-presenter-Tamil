@@ -77,6 +77,34 @@ pub struct Countdown {
     /// Thuthi: Countdown bis zu einem festen Zeitpunkt (Unix-ms), z. B. Mitternacht an Silvester.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_unix_ms: Option<u64>,
+    /// Thuthi: täglicher Countdown bis zum Gottesdienstbeginn (Uhrzeit aus den Einstellungen).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub daily_service: bool,
+}
+
+/// Thuthi: Gottesdienstbeginn in Minuten nach Mitternacht (aus den Einstellungen, z. B. 10:00 = 600).
+pub static SERVICE_START_MINUTES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(600);
+
+/// Nach Beginn bleibt der Countdown so lange auf 0 (schwarz), bevor er für den nächsten Tag zählt.
+const SERVICE_HOLD_MS: u64 = 3 * 60 * 60 * 1000;
+
+/// Nächster Gottesdienstbeginn relativ zu `now` (Unix-ms), lokale Zeit.
+pub fn next_service_start(now: u64, minutes: u32) -> u64 {
+    use chrono::TimeZone;
+    let Some(local) = chrono::Local.timestamp_millis_opt(now as i64).single() else { return now };
+    let date = local.date_naive();
+    let at = |day: chrono::NaiveDate| {
+        day.and_hms_opt(minutes / 60 % 24, minutes % 60, 0)
+            .and_then(|t| chrono::Local.from_local_datetime(&t).earliest())
+            .map(|t| t.timestamp_millis().max(0) as u64)
+            .unwrap_or(now)
+    };
+    let today = at(date);
+    if now < today + SERVICE_HOLD_MS {
+        today
+    } else {
+        at(date.succ_opt().unwrap_or(date))
+    }
 }
 fn auto_start() -> bool {
     true
@@ -90,11 +118,16 @@ impl Default for Countdown {
             finished_text: "design-let-s-begin".into(),
             auto_start: true,
             target_unix_ms: None,
+            daily_service: false,
         }
     }
 }
 impl Countdown {
     pub fn remaining(&self, now: u64) -> u64 {
+        if self.daily_service {
+            let minutes = SERVICE_START_MINUTES.load(std::sync::atomic::Ordering::Relaxed);
+            return next_service_start(now, minutes).saturating_sub(now);
+        }
         if let Some(target) = self.target_unix_ms {
             return target.saturating_sub(now);
         }
@@ -1029,6 +1062,7 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
         finished_text: format!("Happy New Year\n{year}"),
         auto_start: true,
         target_unix_ms: Some(target),
+        daily_service: false,
     }));
     countdown.name = "Countdown".into();
     countdown.rect = [0.04, 0.38, 0.92, 0.46];
@@ -1038,5 +1072,41 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
     countdown.align = "center".into();
     silvester.layers.push(countdown);
 
-    vec![clock, silvester]
+    // Gottesdienst-Countdown: zählt bis zur eingestellten Uhrzeit, danach nur noch schwarz (+ Logo).
+    let mut service = base("thuthi_gottesdienst", "Gottesdienst-Countdown");
+    service.background_mode = crate::render::design::festive::SERVICE_MODE.into();
+    let mut service_clock = DesignLayer::new(LayerContent::Clock { seconds: false, date: false });
+    service_clock.name = "Uhrzeit".into();
+    service_clock.rect = [0.05, 0.06, 0.90, 0.10];
+    service_clock.font_size = 48.0;
+    service_clock.set_font_weight(500);
+    service_clock.color = [203, 213, 225, 220];
+    service_clock.align = "center".into();
+    service.layers.push(service_clock);
+    let mut heading = DesignLayer::new(LayerContent::Text("Gottesdienst beginnt in".into()));
+    heading.name = "Überschrift".into();
+    heading.rect = [0.05, 0.26, 0.90, 0.12];
+    heading.font_size = 64.0;
+    heading.set_font_weight(600);
+    heading.color = [94, 234, 212, 255];
+    heading.align = "center".into();
+    service.layers.push(heading);
+    let mut service_countdown = DesignLayer::new(LayerContent::Countdown(Countdown {
+        duration_secs: 0,
+        remaining_ms: 0,
+        started_at: None,
+        finished_text: String::new(),
+        auto_start: true,
+        target_unix_ms: None,
+        daily_service: true,
+    }));
+    service_countdown.name = "Countdown".into();
+    service_countdown.rect = [0.04, 0.40, 0.92, 0.40];
+    service_countdown.font_size = 200.0;
+    service_countdown.set_font_weight(800);
+    service_countdown.color = [255, 255, 255, 255];
+    service_countdown.align = "center".into();
+    service.layers.push(service_countdown);
+
+    vec![clock, silvester, service]
 }
