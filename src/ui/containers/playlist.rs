@@ -96,7 +96,8 @@ pub fn render_playlist_column(
 
     ui.add_space(2.0);
 
-    let footer_h = 66.0;
+    // Thuthi: keine Fußleiste mehr unter der Agenda – Liste bis ganz unten nutzen.
+    let footer_h = 6.0;
     let scroll_h = (ui.available_height() - footer_h).max(40.0);
 
     // Playlist items list with Status checkbox: "Já foi tocada no culto?"
