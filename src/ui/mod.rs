@@ -167,8 +167,10 @@ pub fn render_node(
                     let min_frac = min_frac.min(max_frac);
                     let max_frac = min_frac.max(max_frac);
 
-                    *fraction = (*fraction).clamp(min_frac, max_frac);
-                    let mut w1 = (*fraction * total_w).round();
+                    // Thuthi: nur zum Zeichnen begrenzen – den gespeicherten Wert nicht
+                    // überschreiben (sonst setzt ein kleines Startfenster die Größen zurück).
+                    let frac = (*fraction).clamp(min_frac, max_frac);
+                    let mut w1 = (frac * total_w).round();
                     if total_w >= needed {
                         w1 = w1.clamp(min_w1, total_w - min_w2 - splitter_size);
                     } else {
@@ -221,7 +223,7 @@ pub fn render_node(
                     if splitter_resp.dragged() {
                         let delta = splitter_resp.drag_delta().x;
                         if total_w > 0.0 {
-                            *fraction = (*fraction + delta / total_w).clamp(min_frac, max_frac);
+                            *fraction = (frac + delta / total_w).clamp(min_frac, max_frac);
                             ui.ctx().request_repaint();
                         }
                     }
@@ -256,8 +258,8 @@ pub fn render_node(
                     let min_frac = min_frac.min(max_frac);
                     let max_frac = min_frac.max(max_frac);
 
-                    *fraction = (*fraction).clamp(min_frac, max_frac);
-                    let mut h1 = (*fraction * total_h).round();
+                    let frac = (*fraction).clamp(min_frac, max_frac);
+                    let mut h1 = (frac * total_h).round();
                     if total_h >= needed {
                         h1 = h1.clamp(min_h1, total_h - min_h2 - splitter_size);
                     } else {
@@ -308,7 +310,7 @@ pub fn render_node(
                     if splitter_resp.dragged() {
                         let delta = splitter_resp.drag_delta().y;
                         if total_h > 0.0 {
-                            *fraction = (*fraction + delta / total_h).clamp(min_frac, max_frac);
+                            *fraction = (frac + delta / total_h).clamp(min_frac, max_frac);
                             ui.ctx().request_repaint();
                         }
                     }

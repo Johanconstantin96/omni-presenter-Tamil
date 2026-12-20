@@ -460,6 +460,28 @@ fn find_artist(html: &str, site: Option<Site>) -> String {
     String::new()
 }
 
+/// Thuthi: Tanglish-Zeilen – jedes Wort beginnt mit einem Großbuchstaben
+/// („ummai aaradhanai seygirom“ → „Ummai Aaradhanai Seygirom“).
+pub fn capitalize_words(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut at_word_start = true;
+    for c in line.chars() {
+        if c.is_alphabetic() {
+            if at_word_start {
+                out.extend(c.to_uppercase());
+            } else {
+                out.push(c);
+            }
+            at_word_start = false;
+        } else {
+            out.push(c);
+            // Apostroph gehört zum Wort (z. B. „Yesuvin'“)
+            at_word_start = c != '\'' && c != '’';
+        }
+    }
+    out
+}
+
 /// Liedseite → Thuthi-Lied. `None`, wenn kein Tamil-Liedtext gefunden wurde.
 pub fn extract_song(html: &str, site: Option<Site>) -> Option<SiteSong> {
     let mut paragraphs: Vec<Vec<String>> = html_to_paragraphs(html)
@@ -529,8 +551,8 @@ pub fn extract_song(html: &str, site: Option<Site>) -> Option<SiteSong> {
         if let Some(latin) = latin.as_ref().and_then(|l| l.get(i)) {
             lines.push("\u{200D}".to_string());
             let (first, _) = strip_number(&latin[0]);
-            lines.push(first);
-            lines.extend(latin[1..].iter().cloned());
+            lines.push(capitalize_words(&first));
+            lines.extend(latin[1..].iter().map(|l| capitalize_words(l)));
         }
         stanzas.push(lines.join("\n"));
     }

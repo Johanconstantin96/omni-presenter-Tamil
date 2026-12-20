@@ -26,9 +26,12 @@ fn song_sites_tcs_song_pairs_tamil_and_transliteration() {
     assert_eq!(stanzas.len(), 6, "Refrain + 5 Strophen");
     assert!(stanzas[0].starts_with("#*Refrain\n"), "{:?}", &stanzas[0][..40.min(stanzas[0].len())]);
     assert!(stanzas[0].contains("எழுந்தவரே"));
-    assert!(stanzas[0].contains("\u{200D}\nUyirodu ezhundhavarae"));
+    assert!(stanzas[0].contains("\u{200D}\nUyirodu Ezhundhavarae"));
     assert!(stanzas[1].starts_with("#*Strophe\nமரணத்தை ஜெயித்தவரே"), "Nummer entfernt");
     assert!(stanzas[1].contains("\nMaranathai Jeyithavarae"));
+    // Tanglish: jedes Wort groß
+    assert!(song.text.contains("Ummai Aradhanai Seikiroam"));
+    assert!(song.text.contains("Sarva Vallavarae Ummai"), "{}", song.text);
 }
 
 #[test]
@@ -42,7 +45,7 @@ fn song_sites_christsquare_search_and_song() {
     assert!(song.artist.contains("Suresh Jebaraj"));
     assert!(song.text.starts_with("காலங்கள் உருவாகுமுன் என்னைக்கண்டீரே"));
     assert!(song.has_transliteration, "Umschrift aus „Lyrics in English“");
-    assert!(song.text.contains("\u{200D}\nKaalangal uruvaagumun ennaikkandeere"));
+    assert!(song.text.contains("\u{200D}\nKaalangal Uruvaagumun Ennaikkandeere"));
 }
 
 #[test]
@@ -89,4 +92,11 @@ fn song_sites_links_are_recognised() {
     // unbekannte Seite: allgemeine Erkennung funktioniert auch ohne Seitenangabe
     let song = extract_song(&fixture("tcs_song.html"), None).unwrap();
     assert!(song.has_transliteration);
+}
+
+#[test]
+fn song_sites_tanglish_words_are_capitalised() {
+    assert_eq!(capitalize_words("ummai aaradhanai seygirom (2)"), "Ummai Aaradhanai Seygirom (2)");
+    assert_eq!(capitalize_words("alleluya osannaa – (4)"), "Alleluya Osannaa – (4)");
+    assert_eq!(capitalize_words("en Yesu-vae"), "En Yesu-Vae");
 }
