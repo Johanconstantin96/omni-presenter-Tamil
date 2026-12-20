@@ -14,14 +14,10 @@ pub fn handle_playlist_export_action(
     let has_media = state.playlist.iter().any(|item| item.kind == PlaylistItemKind::Media);
     if has_media {
         state.playlist_export_media_modal = Some(crate::core::state::PlaylistExportModalState {
-            playlist_name: state.settings.service().name.clone(),
+            playlist_name: next_sunday_name(),
         });
     } else if let Some(db) = db {
-        let name = if state.settings.service().name.is_empty() {
-            "playlist".to_string()
-        } else {
-            state.settings.service().name.clone()
-        };
+        let name = next_sunday_name();
         let items = state.playlist.clone();
         let db_clone = db.clone();
         let ctx = ctx.clone();
@@ -59,19 +55,14 @@ pub fn save_agenda(state: &mut ControlPanelState, db: Option<&AppDb>, ctx: &egui
     let Some(db) = db else {
         return;
     };
-    let name = if state.settings.service().name.trim().is_empty() {
-        "Ablaufplan".to_string()
-    } else {
-        state.settings.service().name.clone()
-    };
-    let date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let name = next_sunday_name();
     let items = state.playlist.clone();
     let db_clone = db.clone();
     let ctx = ctx.clone();
     crate::services::tasks::BackgroundTask::spawn_with_repaint(&ctx, move || {
         let Some(path) = rfd::FileDialog::new()
             .set_title("Ablaufplan speichern")
-            .set_file_name(format!("{name} {date}.opplaylist"))
+            .set_file_name(format!("{name}.opplaylist"))
             .add_filter("Ablaufplan (*.opplaylist)", &["opplaylist"])
             .save_file()
         else {
@@ -82,4 +73,33 @@ pub fn save_agenda(state: &mut ControlPanelState, db: Option<&AppDb>, ctx: &egui
         Ok(())
     });
     state.notify("Ablaufplan wird gespeichert …");
+}
+
+/// Thuthi: Agenda-Dateien heißen immer nach dem kommenden Sonntag (DD.MM.YYYY).
+/// Ist heute Sonntag, wird das heutige Datum genommen.
+pub fn next_sunday_name() -> String {
+    next_sunday_from(chrono::Local::now().date_naive())
+}
+
+pub fn next_sunday_from(today: chrono::NaiveDate) -> String {
+    use chrono::Datelike;
+    let days = (7 - today.weekday().num_days_from_sunday()) % 7;
+    (today + chrono::Duration::days(i64::from(days)))
+        .format("%d.%m.%Y")
+        .to_string()
+}
+
+#[cfg(test)]
+mod thuthi_tests {
+    use super::next_sunday_from;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn thuthi_agenda_name_is_next_sunday() {
+        let d = |y, m, day| NaiveDate::from_ymd_opt(y, m, day).unwrap();
+        assert_eq!(next_sunday_from(d(2026, 12, 20)), "20.12.2026"); // Sonntag
+        assert_eq!(next_sunday_from(d(2026, 12, 21)), "27.12.2026"); // Montag
+        assert_eq!(next_sunday_from(d(2026, 12, 26)), "27.12.2026"); // Samstag
+        assert_eq!(next_sunday_from(d(2026, 12, 28)), "03.01.2027"); // Jahreswechsel
+    }
 }
