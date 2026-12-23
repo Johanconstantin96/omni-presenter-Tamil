@@ -81,7 +81,8 @@ pub fn output_theme(
             } else {
                 String::new()
             },
-            repeat: false,
+            // Thuthi: Medien-Videos (z. B. Intro) laufen wie Hintergründe in Schleife.
+            repeat: true,
             paused: true,
             ..Default::default()
         };
@@ -123,6 +124,11 @@ pub fn live_theme(
         theme.options.video.paused = !media.is_playing;
         theme.options.video.fit = media.video_fit.clone();
         theme.options.video.start = media.video_seek_offset;
+    }
+    // Thuthi: Ein live geschaltetes Medien-Video läuft immer (wie ein Hintergrund),
+    // auch wenn der Player-Zustand hängen bleibt – sonst bleibt das Bild schwarz.
+    if deck.live_media.as_ref().is_some_and(|m| m.kind == "video") {
+        theme.options.video.paused = false;
     }
     theme
 }
