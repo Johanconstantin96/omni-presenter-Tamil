@@ -247,7 +247,8 @@ impl PresentationView {
                     if has_live_frame && design.is_none() && !settings.use_wallpaper_in_presentation {
                         paint_theme_bg(background, output_rect, theme, 0.0);
                     } else if stable_background
-                        && let Some(design) = design {
+                        && let Some(design) = design
+                        && !is_festive_design(design) {
                             paint_design_background(background, output_rect, design, themes);
                         }
                     let content_rect = if stable_background && animate {
@@ -260,7 +261,7 @@ impl PresentationView {
                     };
                     if opacity > 0.0 && !is_hidden {
                         if let Some(design) = design {
-                            if stable_background {
+                            if stable_background && !is_festive_design(design) {
                                 let mut foreground = design.clone();
                                 foreground.background_mode = "transparent".into();
                                 crate::render::design::paint_with_transition(
@@ -327,6 +328,14 @@ impl PresentationView {
     }
 }
 
+
+/// Thuthi: Silvester- und Gottesdienst-Countdown malen ihren Hintergrund selbst
+/// (Nachthimmel/Feuerwerk bzw. Schwarz). Auf den Ausgängen sonst nur transparent →
+/// das Windows-Hintergrundbild schien durch.
+fn is_festive_design(design: &crate::core::design::DesignDocument) -> bool {
+    use crate::render::design::festive;
+    design.background_mode == festive::MODE || design.background_mode == festive::SERVICE_MODE
+}
 
 fn paint_design_background(
     painter: &egui::Painter,
