@@ -736,7 +736,7 @@ fn test_bible_settings_reference_position_and_formatting() {
         1,
         std::slice::from_ref(&sample),
     );
-    assert_eq!(content_hidden, format!("{alignment}{sample}"));
+    assert_eq!(content_hidden, format!("{alignment}//ref-bibel\n{sample}"));
 
     // BelowVerse position
     settings.reference_position = BibleReferencePosition::BelowVerse;
@@ -764,7 +764,7 @@ fn test_bible_settings_reference_position_and_formatting() {
         1,
         std::slice::from_ref(&sample),
     );
-    assert_eq!(content_end, format!("{alignment}{sample} (Gênesis 1:1)"));
+    assert_eq!(content_end, format!("{alignment}//ref-bibel\n{sample} (Gênesis 1:1)"));
 
     // Abbreviation and Version Tag
     settings.reference_position = BibleReferencePosition::Bottom;
@@ -957,4 +957,36 @@ fn thuthi_agenda_bible_keeps_tamil_parallel() {
     );
     // gemischter Block: Liedfolie wird gefiltert, Bibelfolie nicht
     assert!(!crate::core::slides::slide_is_bible("இயேசுவே\n\u{200D}\nYesuve"));
+}
+
+#[test]
+fn thuthi_psalm_range_reference_adds_all_verses() {
+    let mut state = ControlPanelState::default();
+    state.bible_version = "LUTHER1912".into();
+    state.bible.search = "Psalm 23:1-4".into();
+    super::search::prepare_search(&mut state);
+    assert_eq!((state.bible_chapter, state.bible_verse, state.bible.verse_end), (23, 1, 4));
+    add_to_playlist(&mut state);
+    let item = state.playlist.last().expect("nichts hinzugefügt").clone();
+    assert!(item.content.contains("Hirte"), "{}", item.content);
+    assert!(item.content.contains("finstern Tal"), "Vers 4 fehlt: {}", item.content);
+}
+
+#[test]
+fn thuthi_every_verse_of_a_range_stays_bible_with_tamil() {
+    let mut state = ControlPanelState::default();
+    state.bible_version = "LUTHER1912".into();
+    state.settings.bible_settings.parallel_version = "OV1957".into();
+    state.settings.bible_settings.range_number_only = true;
+    state.bible.merge_selection = false;
+    state.bible.search = "Psalm 23:1-4".into();
+    super::search::prepare_search(&mut state);
+    add_to_playlist(&mut state);
+    let item = state.playlist.last().unwrap().clone();
+    let slides = crate::core::slides::parse_slides_from_text(&item.content);
+    assert!(slides.len() >= 4, "{}", item.content);
+    for slide in &slides {
+        assert!(crate::core::slides::slide_is_bible(slide), "keine Bibelfolie: {slide}");
+        assert!(slide.chars().any(|c| ('\u{0B80}'..='\u{0BFF}').contains(&c)), "Tamil fehlt: {slide}");
+    }
 }

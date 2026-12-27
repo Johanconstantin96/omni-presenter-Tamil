@@ -107,7 +107,7 @@ pub fn is_directive_command(trimmed: &str) -> bool {
         "ref:", "ref ", "ref-pos:", "ref-pos ", "ref-alinhar:", "ref-alinear:", "ref-align:", "ref-alinhar ", "ref-alinear ", "ref-align ",
         "ref-size:", "ref-size ", "ref-tamanho:", "ref-tamanho ", "ref-tamaño:", "ref-tamaño ", "ref-tamano:", "ref-tamano ",
         "valign:", "valign ", "valinhar:", "valinhar ", "va:", "va ",
-        "bible", "biblia", "bíblia", "bible:", "biblia:", "bíblia:", "bible ", "biblia ", "bíblia ",
+        "ref-bibel", "bible", "biblia", "bíblia", "bible:", "biblia:", "bíblia:", "bible ", "biblia ", "bíblia ",
     ] {
         if after_slash.len() >= prefix.len()
             && after_slash.is_char_boundary(prefix.len())

@@ -106,6 +106,9 @@ pub fn format_bible_slide_with_custom_ref(
     format_bible_slide_with_numbered_ref(settings, reference, start_verse, verses, false)
 }
 
+/// Unsichtbare Kennzeichnung einer Bibelfolie (Kommentarzeile, wird nicht angezeigt).
+pub const BIBLE_SLIDE_MARKER: &str = "//ref-bibel\n";
+
 pub fn format_bible_slide_with_numbered_ref(
     settings: &BibleSettings,
     reference: String,
@@ -196,6 +199,10 @@ pub fn format_bible_slide_with_numbered_ref(
         if settings.reference_size != BibleReferenceSize::Normal {
             content.push_str(&format!("//ref-size: {}\n", settings.reference_size.as_str()));
         }
+    } else {
+        // Thuthi: Bibelfolie auch ohne Stellenangabe kennzeichnen (z. B. mittlere Verse eines
+        // Abschnitts). Sonst wird sie auf den Ausgängen wie ein Lied gefiltert und Tamil fehlt.
+        content.push_str(BIBLE_SLIDE_MARKER);
     }
     content.push_str(&content_core);
 
