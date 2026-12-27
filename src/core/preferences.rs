@@ -656,6 +656,9 @@ pub struct AppSettings {
     /// gerade oben rechts auf allen Ausgängen eingeblendet ist.
     pub logo_path: String,
     pub logo_visible: bool,
+    /// Thuthi: Logo pro Element merken – Inhalte (Medium, Lied, Design), bei denen das Logo
+    /// ausgeschaltet wurde. Alles andere zeigt das Logo.
+    pub logo_hidden_for: std::collections::BTreeSet<String>,
     /// Bildschirme mit Green Key für OBS (Livestream): grüner Hintergrund,
     /// weiße Schrift mit Kontur unten im Bild, ohne Designs.
     pub chroma_monitors: Vec<String>,
@@ -737,6 +740,7 @@ impl Default for AppSettings {
             paused_outputs: Vec::new(),
             logo_path: String::new(),
             logo_visible: false,
+            logo_hidden_for: std::collections::BTreeSet::new(),
             chroma_monitors: Vec::new(),
             stage_info_monitors: Vec::new(),
             monitor_margins: std::collections::HashMap::new(),

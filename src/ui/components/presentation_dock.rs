@@ -979,7 +979,7 @@ pub(crate) fn live_icon_controls(
                 state.settings.logo_visible = true;
             }
         } else {
-            state.settings.logo_visible = !state.settings.logo_visible;
+            state.toggle_logo_for_live();
         }
     }
     // 4) Nur Hintergrund (Text weg, Logo bleibt)

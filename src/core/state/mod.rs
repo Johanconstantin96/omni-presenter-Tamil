@@ -230,6 +230,8 @@ pub struct ControlPanelState {
     /// Erkannte Bildschirme (Name, Anzeigename) für die Ausgangs-Schalter in der Leiste.
     pub detected_monitors: Vec<(String, String)>,
     pub frozen_output: Option<std::sync::Arc<(crate::core::slides::SlideDeck, crate::core::models::PresentationTheme)>>,
+    /// Thuthi: Schlüssel des Inhalts, der gerade live ist (für das Logo pro Element).
+    pub logo_live_key: Option<String>,
     pub show_presentation_dock: bool,
     pub show_presentation_settings_modal: bool,
     pub show_library_projection_modal: bool,
@@ -377,6 +379,7 @@ impl Default for ControlPanelState {
             web_media_modal: WebMediaModalState::default(),
             is_blackout: false,
             frozen_output: None,
+            logo_live_key: None,
             detected_monitors: Vec::new(),
             show_presentation_dock: true,
             show_presentation_settings_modal: false,
@@ -1165,5 +1168,45 @@ mod tests {
         // Now live theme updates to midnight_sapphire
         assert_eq!(state.live_theme().id, "midnight_sapphire");
         assert_eq!(state.active_theme().id, "midnight_sapphire");
+    }
+}
+
+impl ControlPanelState {
+    /// Thuthi: Schlüssel für „Logo pro Element“: Medium (Pfad), Design oder Lied/Text (Titel).
+    pub fn live_logo_key(deck: &crate::core::slides::SlideDeck) -> Option<String> {
+        if let Some(media) = &deck.live_media {
+            return Some(format!("media:{}", media.path));
+        }
+        if let Some(design) = &deck.live_design {
+            return Some(format!("design:{}", design.id));
+        }
+        let title = deck.live_title().trim();
+        (!title.is_empty()).then(|| format!("item:{title}"))
+    }
+
+    /// Wenn ein anderer Inhalt live geht: Logo so setzen, wie es für diesen Inhalt gemerkt ist.
+    pub fn sync_logo_for_live(&mut self, deck: &crate::core::slides::SlideDeck) {
+        let key = Self::live_logo_key(deck);
+        if key == self.logo_live_key {
+            return;
+        }
+        if let Some(k) = &key
+            && self.settings.resolved_logo_path().is_some()
+        {
+            self.settings.logo_visible = !self.settings.logo_hidden_for.contains(k);
+        }
+        self.logo_live_key = key;
+    }
+
+    /// Logo-Knopf: umschalten und für den aktuellen Live-Inhalt merken.
+    pub fn toggle_logo_for_live(&mut self) {
+        self.settings.logo_visible = !self.settings.logo_visible;
+        if let Some(k) = self.logo_live_key.clone() {
+            if self.settings.logo_visible {
+                self.settings.logo_hidden_for.remove(&k);
+            } else {
+                self.settings.logo_hidden_for.insert(k);
+            }
+        }
     }
 }
