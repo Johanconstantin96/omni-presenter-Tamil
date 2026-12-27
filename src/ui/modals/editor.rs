@@ -40,6 +40,7 @@ pub fn render_editor_modal(
         state.song_editor.theme = Some(crate::services::media::preview_theme(state, slide_deck));
         state.song_editor.theme_dirty = false;
         state.song_editor.original_title = state.song_editor.title.clone();
+        state.song_editor.original_text = state.song_editor.text.clone();
         state.song_editor.selected_slide = None;
         state.song_editor.history.clear();
         state.song_editor.future.clear();
@@ -1018,11 +1019,23 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
     if let Some(app_db) = db {
         // Zuerst das Lied, das geöffnet wurde (auch wenn der Titel geändert wurde).
         // Titel ohne Leerzeichen am Rand vergleichen (importierte Titel haben oft welche).
+        let original_text = state.song_editor.original_text.trim().to_owned();
         let existing_id = slide_deck
             .library()
             .iter()
-            .find(|s| !original_title.is_empty() && s.title.trim() == original_title)
+            .find(|s| {
+                !original_title.is_empty()
+                    && s.title.trim() == original_title
+                    && s.text.trim() == original_text
+            })
             .and_then(|s| s.id)
+            .or_else(|| {
+                slide_deck
+                    .library()
+                    .iter()
+                    .find(|s| !original_title.is_empty() && s.title.trim() == original_title)
+                    .and_then(|s| s.id)
+            })
             .or_else(|| {
                 slide_deck
                     .library()
@@ -1064,7 +1077,14 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
             let _ = app_db.set_song_versions(id, &state.song_editor.linked_versions);
         }
         slide_deck.reload_from_db(app_db);
-        if let Some(idx) = slide_deck.library().iter().position(|s| s.title.trim() == title) {
+        let saved_text = state.song_editor.text.trim().to_owned();
+        if let Some(idx) = slide_deck
+            .library()
+            .iter()
+            .position(|s| existing_id.is_some() && s.id == existing_id)
+            .or_else(|| slide_deck.library().iter().position(|s| s.title.trim() == title && s.text.trim() == saved_text))
+            .or_else(|| slide_deck.library().iter().position(|s| s.title.trim() == title))
+        {
             let is_live = slide_deck.is_previewing_live_song();
             let cur_preview_idx = slide_deck.preview_slide_index();
             slide_deck.select_song(idx);
@@ -1106,6 +1126,7 @@ fn save_song(state: &mut ControlPanelState, slide_deck: &mut SlideDeck, db: Opti
         state.settings.content_designs.insert(title.clone(), design);
     }
     state.song_editor.original_title = title.clone();
+    state.song_editor.original_text = state.song_editor.text.clone();
 
     if state.song_editor.theme_dirty
         && let Some(theme) = state.song_editor.theme.clone()
@@ -1132,12 +1153,28 @@ fn save_text(
     let folder = state.song_editor.folder.trim().to_owned();
 
     if let Some(app_db) = db {
-        if let Some(text_id) = id {
-            let _ = app_db.update_custom_text(text_id, &title, &content, &folder);
-            state.notify(state.settings.language.text("workspace-text-updated-successfully"));
+        // Thuthi: Aus der Agenda geöffnete Texte haben oft keine ID – dann den vorhandenen
+        // Text gleichen Namens aktualisieren statt ein Duplikat anzulegen.
+        let original_title = state.song_editor.original_title.trim().to_owned();
+        let id = id.or_else(|| {
+            state
+                .custom_texts
+                .iter()
+                .find(|t| {
+                    let t_title = t.title.trim();
+                    (!original_title.is_empty() && t_title == original_title) || t_title == title
+                })
+                .and_then(|t| t.id)
+        });
+        let result = if let Some(text_id) = id {
+            app_db.update_custom_text(text_id, &title, &content, &folder)
         } else {
-            let _ = app_db.add_custom_text(&title, &content, &folder);
-            state.notify(state.settings.language.text("workspace-text-created-successfully"));
+            app_db.add_custom_text(&title, &content, &folder).map(|_| ())
+        };
+        match result {
+            Ok(()) if id.is_some() => state.notify(state.settings.language.text("workspace-text-updated-successfully")),
+            Ok(()) => state.notify(state.settings.language.text("workspace-text-created-successfully")),
+            Err(error) => state.notify(format!("Speichern fehlgeschlagen: {error}")),
         }
         state.reload_custom_texts(app_db);
         if !folder.is_empty() {

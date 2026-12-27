@@ -37,6 +37,9 @@ pub struct SongEditorState {
     pub target: EditorTarget,
     /// Aradhanai: Titel beim Öffnen – damit Umbenennen das Lied ändert statt ein neues anzulegen.
     pub original_title: String,
+    /// Thuthi: Text beim Öffnen – unterscheidet Lieder mit gleichem Titel (z. B. „Tamil“ und
+    /// „Tamil Kontrolliert“), damit genau das geöffnete Lied gespeichert wird.
+    pub original_text: String,
     pub title: String,
     pub artist: String,
     pub text: String,
@@ -77,6 +80,7 @@ impl Default for SongEditorState {
             versions_query: String::new(),
             linked_versions: Vec::new(),
             original_title: String::new(),
+            original_text: String::new(),
             selection: (0, 0),
             preview_ratio_4_3: false,
             hide_syntax_markers: false,

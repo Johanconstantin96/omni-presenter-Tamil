@@ -87,3 +87,18 @@ impl AppDb {
         }
     }
 }
+
+impl AppDb {
+    /// Thuthi: letzter Änderungszeitpunkt (UTC, "YYYY-MM-DD HH:MM:SS") einer Zeile.
+    /// `table` ist nur eine feste Tabelle aus dem Code, nie Benutzereingabe.
+    pub fn row_updated_at(&self, table: &str, id: &str) -> Option<String> {
+        debug_assert!(matches!(table, "songs" | "custom_texts" | "themes"));
+        let conn = self.conn.lock().ok()?;
+        conn.query_row(
+            &format!("SELECT COALESCE(updated_at, created_at, '') FROM {table} WHERE id = ?1;"),
+            rusqlite::params![id],
+            |row| row.get::<_, String>(0),
+        )
+        .ok()
+    }
+}

@@ -216,10 +216,10 @@ fn agenda_import_updates_existing_song_instead_of_duplicating() {
         played: false,
         content: String::new(),
     }];
-    let bytes = export_playlist("Gottesdienst", &items, &home, true).unwrap();
-
     let church = AppDb::open_in_memory().unwrap();
     church.add_song_full("Lied A", "", "Alter Text", "Tamil", "").unwrap();
+    let bytes = export_playlist("Gottesdienst", &items, &home, true).unwrap();
+
     let mut state = ControlPanelState::default();
     import_package_from_bytes(&bytes, "Gottesdienst.opplaylist", &church, &mut state).unwrap();
     let songs: Vec<_> = church
@@ -231,4 +231,49 @@ fn agenda_import_updates_existing_song_instead_of_duplicating() {
     assert_eq!(songs.len(), 1);
     assert_eq!(songs[0].text, "Neuer Text");
     assert_eq!(state.playlist.len(), 1);
+}
+
+
+#[test]
+fn thuthi_old_agenda_does_not_overwrite_newer_song_or_text_edits() {
+    let db = AppDb::open_in_memory().unwrap();
+    let song_id = db.add_song_full("Lied B", "", "Alter Text", "Tamil Kontrolliert", "").unwrap();
+    let text_id = db.add_custom_text("Bibel", "Alter Vers", "").unwrap();
+    let items = vec![
+        PlaylistItem {
+            id: "1".into(),
+            title: "Lied B".into(),
+            subtitle: String::new(),
+            kind: PlaylistItemKind::Song,
+            played: false,
+            content: "Alter Text".into(),
+        },
+        PlaylistItem {
+            id: "2".into(),
+            title: "Bibel".into(),
+            subtitle: String::new(),
+            kind: PlaylistItemKind::Text,
+            played: false,
+            content: "Alter Vers".into(),
+        },
+    ];
+    let old_agenda = export_playlist("27.12.2026", &items, &db, true).unwrap();
+
+    // Danach im Editor geändert und gespeichert (eine Sekunde später).
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    db.update_song_full(song_id, "Lied B", "", "Neuer Text", "Tamil Kontrolliert", "").unwrap();
+    db.update_custom_text(text_id, "Bibel", "Neuer Vers", "").unwrap();
+
+    let mut state = ControlPanelState::default();
+    import_package_from_bytes(&old_agenda, "27.12.2026.opplaylist", &db, &mut state).unwrap();
+
+    let songs: Vec<_> = db.get_all_songs().unwrap().into_iter().filter(|s| s.title == "Lied B").collect();
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0].text, "Neuer Text");
+    assert_eq!(songs[0].folder, "Tamil Kontrolliert");
+    let texts: Vec<_> = db.get_all_custom_texts().unwrap().into_iter().filter(|t| t.title == "Bibel").collect();
+    assert_eq!(texts.len(), 1, "keine doppelten Texte");
+    assert_eq!(texts[0].content, "Neuer Vers");
+    assert_eq!(state.playlist[0].content, "Neuer Text");
+    assert_eq!(state.playlist[1].content, "Neuer Vers");
 }
