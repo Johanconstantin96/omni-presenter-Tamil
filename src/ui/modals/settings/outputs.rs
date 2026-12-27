@@ -179,7 +179,10 @@ pub(super) fn outputs(
                             }
                         }
                         // Thuthi: Ränder in Prozent (Text, Uhr und nächste Zeile bleiben innerhalb).
-                        ui.collapsing(RichText::new("Ränder (%)").size(11.0), |ui| {
+                        // Immer sichtbar statt aufklappbar – das Aufklappen ließ sich in der
+                        // schmalen Karte nicht anklicken.
+                        ui.label(RichText::new("Ränder (%)").size(11.0).color(theme.text_secondary));
+                        {
                             let mut m = draft.monitor_margins.get(&monitor.name).copied().unwrap_or([0.0; 4]);
                             let mut changed = false;
                             egui::Grid::new(format!("margins_{}", monitor.name)).num_columns(2).show(ui, |ui| {
@@ -198,7 +201,7 @@ pub(super) fn outputs(
                                     draft.monitor_margins.insert(monitor.name.clone(), m);
                                 }
                             }
-                        });
+                        }
                         });
                     }
                 });
