@@ -205,7 +205,7 @@ fn test_font_installed_and_custom_loader() {
 }
 
 #[test]
-fn agenda_import_updates_existing_song_instead_of_duplicating() {
+fn agenda_import_never_overwrites_existing_song() {
     let home = AppDb::open_in_memory().unwrap();
     home.add_song_full("Lied A", "", "Neuer Text", "Tamil", "").unwrap();
     let items = vec![PlaylistItem {
@@ -229,7 +229,8 @@ fn agenda_import_updates_existing_song_instead_of_duplicating() {
         .filter(|s| s.title == "Lied A")
         .collect();
     assert_eq!(songs.len(), 1);
-    assert_eq!(songs[0].text, "Neuer Text");
+    // Thuthi: Die Agenda überschreibt nie die Bibliothek.
+    assert_eq!(songs[0].text, "Alter Text");
     assert_eq!(state.playlist.len(), 1);
 }
 

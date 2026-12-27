@@ -527,28 +527,11 @@ fn import_playlist_package(
     db: &AppDb,
     state: &mut ControlPanelState,
 ) -> Result<ImportOutcome, String> {
-    // 1. Import referenced songs. Thuthi: Ein vorhandenes Lied wird nur aktualisiert, wenn die
-    // Agenda-Datei NACH der letzten Änderung in der Bibliothek gespeichert wurde. Sonst würde
-    // das Öffnen einer älteren Agenda bearbeitete Liedtexte (und Ordner) zurücksetzen.
-    let exported_at = package.exported_at.clone();
-    let package_is_newer = |table: &str, id: &str| -> bool {
-        match (&exported_at, db.row_updated_at(table, id)) {
-            (Some(exported), Some(local)) => exported.as_str() >= local.as_str(),
-            (Some(_), None) => true,
-            (None, _) => false,
-        }
-    };
+    // 1. Thuthi: Eine Agenda überschreibt NIE etwas in der Bibliothek. Nur Lieder, die es
+    // auf diesem PC noch gar nicht gibt, werden neu angelegt (damit die Agenda vollständig ist).
     let existing_songs = db.get_all_songs().unwrap_or_default();
     for song in &package.songs {
-        if let Some(existing) = existing_songs.iter().find(|s| s.title.trim() == song.title.trim()) {
-            let differs = existing.text != song.text || existing.artist != song.artist;
-            if let Some(id) = existing.id
-                && differs
-                && package_is_newer("songs", &id.to_string())
-            {
-                let _ = db.update_song_full(id, &existing.title, &song.artist, &song.text, &existing.folder, &song.tags);
-            }
-        } else {
+        if !existing_songs.iter().any(|s| s.title.trim() == song.title.trim()) {
             let _ = db.add_song_full(&song.title, &song.artist, &song.text, &song.folder, &song.tags);
         }
     }
@@ -592,17 +575,10 @@ fn import_playlist_package(
     }
 
     // 2. Import referenced texts
-    // Thuthi: keine Duplikate; vorhandene Texte nur mit neuerem Stand überschreiben.
+    // Thuthi: vorhandene Texte nie überschreiben, nur fehlende anlegen.
     let existing_texts = db.get_all_custom_texts().unwrap_or_default();
     for text in &package.texts {
-        if let Some(existing) = existing_texts.iter().find(|t| t.title.trim() == text.title.trim()) {
-            if let Some(id) = existing.id
-                && existing.content != text.content
-                && package_is_newer("custom_texts", &id.to_string())
-            {
-                let _ = db.update_custom_text(id, &existing.title, &text.content, &existing.folder);
-            }
-        } else {
+        if !existing_texts.iter().any(|t| t.title.trim() == text.title.trim()) {
             let _ = db.add_custom_text(&text.title, &text.content, &text.folder);
         }
     }
@@ -630,8 +606,8 @@ fn import_playlist_package(
         if !crate::core::models::fonts::is_font_installed(&theme.font_family) {
             missing_fonts.push(theme.font_family.clone());
         }
-        // Thuthi: lokale Theme-Änderungen behalten, außer die Agenda-Datei ist neuer.
-        if db.row_updated_at("themes", &theme.id).is_none() || package_is_newer("themes", &theme.id) {
+        // Thuthi: vorhandene Designs/Themes nie überschreiben, nur fehlende anlegen.
+        if db.row_updated_at("themes", &theme.id).is_none() {
             let _ = db.save_theme(&theme);
         }
     }
