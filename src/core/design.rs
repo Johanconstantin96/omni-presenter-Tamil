@@ -1018,7 +1018,8 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
     let base = |id: &str, name: &str| DesignDocument {
         id: id.into(),
         name: name.into(),
-        folder: "Thuthi".into(),
+        // Thuthi: ohne eigenen Ordner, direkt unter „Grafiken“.
+        folder: String::new(),
         background: [0, 0, 0, 255],
         background_mode: "color".into(),
         ..DesignDocument::default()

@@ -254,14 +254,20 @@ pub(super) fn toolbar(
             state.show_library_projection_modal = true;
         }
     });
+    // Thuthi: ohne „Verse“-Reiter. Reiter-Position → interner Tab (0 Lieder, 1 Medien, 2 Texte, 4 Grafiken).
+    const TAB_IDS: [usize; 4] = [0, 1, 2, 4];
     let tabs = [
         (MUSIC_NOTES, language.text("library-songs")),
         (VIDEO, language.text("library-media")),
         (FILE_TEXT, language.text("library-texts")),
-        (BOOK_OPEN, "Verse"),
         (ICON_DESIGN, language.text("library-designs")),
     ];
-    if let Some(tab) = render_pill_tabs(ui, state.selected_tab, &tabs, &theme) {
+    if state.selected_tab == 3 {
+        state.selected_tab = 0;
+    }
+    let shown = TAB_IDS.iter().position(|&t| t == state.selected_tab).unwrap_or(0);
+    if let Some(pos) = render_pill_tabs(ui, shown, &tabs, &theme) {
+        let tab = TAB_IDS[pos.min(TAB_IDS.len() - 1)];
         if tab != state.selected_tab {
             state.clear_all_selections();
             state.tag_filter.clear();
