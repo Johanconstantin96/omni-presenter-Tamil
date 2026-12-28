@@ -116,7 +116,13 @@ pub(crate) fn render_slide_card(
             (index.to_string(), if is_active { tokens.accent } else { tokens.text_muted })
         }
     } else {
-        ((index + 1).to_string(), if is_active { tokens.accent } else { tokens.text_muted })
+        // Thuthi: Bibelfolien zeigen die echte Versnummer.
+        let number = if crate::core::slides::slide_is_bible(slide_content) {
+            crate::ui::containers::lyrics::first_verse_number(slide_content).unwrap_or(index + 1)
+        } else {
+            index + 1
+        };
+        (number.to_string(), if is_active { tokens.accent } else { tokens.text_muted })
     };
 
     let text_w = badge_label.len() as f32 * 6.5 + 14.0;

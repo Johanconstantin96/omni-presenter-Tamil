@@ -831,7 +831,7 @@ mod tests {
 }
 
 /// Thuthi: erste Versnummer einer Bibelfolie, z. B. „[3] Es ist …“ oder „3 Es ist …“ → 3.
-fn first_verse_number(slide: &str) -> Option<usize> {
+pub(crate) fn first_verse_number(slide: &str) -> Option<usize> {
     for line in slide.lines().map(str::trim) {
         if line.is_empty() || line.starts_with("//") {
             continue;
