@@ -348,8 +348,14 @@ pub fn render_lyrics_column(
                                             ui.add_space(8.0);
                                         }
                                     } else {
+                                        // Thuthi: Bei Bibelfolien die echte Versnummer zeigen (z. B. 3 statt 1).
+                                        let label = if is_bible {
+                                            first_verse_number(strophe).unwrap_or(index + 1)
+                                        } else {
+                                            index + 1
+                                        };
                                         ui.label(
-                                            egui::RichText::new((index + 1).to_string())
+                                            egui::RichText::new(label.to_string())
                                                 .strong()
                                                 .size(11.0)
                                                 .color(theme.text_muted),
@@ -821,5 +827,33 @@ mod tests {
             assert_eq!(deck.preview_slide_index(), 1);
             assert_eq!(deck.live_slides(), live);
         }
+    }
+}
+
+/// Thuthi: erste Versnummer einer Bibelfolie, z. B. „[3] Es ist …“ oder „3 Es ist …“ → 3.
+fn first_verse_number(slide: &str) -> Option<usize> {
+    for line in slide.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with("//") {
+            continue;
+        }
+        let rest = line.trim_start_matches(['"', '“', '„', '\'', '*']);
+        if let Some(inner) = rest.strip_prefix('[') {
+            if let Some(end) = inner.find(']')
+                && let Ok(n) = inner[..end].trim().parse::<usize>()
+            {
+                return Some(n);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod thuthi_verse_label_tests {
+    #[test]
+    fn thuthi_verse_label_uses_bracket_number() {
+        let slide = "//ref-bibel\n“கர்த்தருக்கு வழியை”\n\n[3] “Es ist eine Stimme”";
+        assert_eq!(super::first_verse_number(slide), Some(3));
+        assert_eq!(super::first_verse_number("Ohne Nummer"), None);
     }
 }
