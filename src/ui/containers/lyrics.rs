@@ -845,7 +845,16 @@ pub(crate) fn first_verse_number(slide: &str) -> Option<usize> {
             }
         }
     }
-    None
+    // Sonst aus der Stellenangabe der Folie, z. B. „மாற்கு · Markus 1.3“ → 3.
+    let last = slide
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("//"))
+        .last()?;
+    let token = last.trim_matches(['*', ')', '(']).split_whitespace().last()?;
+    let after = token.rsplit([':', '.', ',']).next()?;
+    let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if token.contains([':', '.', ',']) { digits.parse().ok() } else { None }
 }
 
 #[cfg(test)]
@@ -855,5 +864,6 @@ mod thuthi_verse_label_tests {
         let slide = "//ref-bibel\n“கர்த்தருக்கு வழியை”\n\n[3] “Es ist eine Stimme”";
         assert_eq!(super::first_verse_number(slide), Some(3));
         assert_eq!(super::first_verse_number("Ohne Nummer"), None);
+        assert_eq!(super::first_verse_number("“Text”\nமாற்கு · Markus 1.3"), Some(3));
     }
 }

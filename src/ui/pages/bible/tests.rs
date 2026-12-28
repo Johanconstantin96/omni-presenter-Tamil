@@ -1005,3 +1005,19 @@ fn thuthi_agenda_range_is_one_slide_per_verse_even_when_merged() {
     let slides = crate::core::slides::parse_slides_from_text(&item.content);
     assert_eq!(slides.len(), 4, "{}", item.content);
 }
+
+#[test]
+fn thuthi_agenda_verse_looks_like_single_verse() {
+    let mut state = ControlPanelState::default();
+    state.bible_version = "LUTHER1912".into();
+    state.settings.bible_settings.parallel_version = "OV1957".into();
+    state.bible.search = "Markus 1:1".into();
+    super::search::prepare_search(&mut state);
+    let single = super::selection::selection_entry(&state).unwrap().2;
+    state.bible.search = "Markus 1:1-4".into();
+    super::search::prepare_search(&mut state);
+    let range = super::selection::selection_entry(&state).unwrap().2;
+    let first = crate::core::slides::parse_slides_from_text(&range)[0].clone();
+    let single_slide = crate::core::slides::parse_slides_from_text(&single)[0].clone();
+    assert_eq!(first.trim(), single_slide.trim());
+}

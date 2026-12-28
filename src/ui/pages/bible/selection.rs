@@ -125,12 +125,16 @@ pub fn selection_passages(state: &ControlPanelState) -> Vec<BiblePassage> {
 
 /// Thuthi: `merge = false` → jeder Vers eine eigene Folie.
 fn passages_for(state: &ControlPanelState, merge: bool) -> Vec<BiblePassage> {
+    let start = state.bible_verse.min(state.bible.verse_end).max(1);
+    let end = state.bible_verse.max(state.bible.verse_end);
+    passages_range(state, merge, start, end)
+}
+
+fn passages_range(state: &ControlPanelState, merge: bool, start: usize, end: usize) -> Vec<BiblePassage> {
     let Some(bible) = state.bible.library.get(&state.bible_version) else {
         return Vec::new();
     };
     let book = current_book(state, &bible);
-    let start = state.bible_verse.min(state.bible.verse_end).max(1);
-    let end = state.bible_verse.max(state.bible.verse_end);
     let Some(chapter_verses) = bible.chapter(book, state.bible_chapter) else {
         return Vec::new();
     };
@@ -317,8 +321,11 @@ pub(super) fn selection_entry(state: &ControlPanelState) -> Option<(String, Stri
     let passage = selected_passage(state)?;
     // Thuthi: In der Agenda ist jeder Vers immer eine eigene, einzeln klickbare Folie –
     // unabhängig von „Auf einer Folie zusammenfassen“ (das gilt nur fürs direkte Projizieren).
-    let content = passages_for(state, false)
-        .into_iter()
+    // Jeder Vers sieht aus wie ein einzeln angezeigter Vers (eigene Stellenangabe, keine [n]).
+    let start = state.bible_verse.min(state.bible.verse_end).max(1);
+    let end = state.bible_verse.max(state.bible.verse_end);
+    let content = (start..=end)
+        .flat_map(|verse| passages_range(state, false, verse, verse))
         .map(|part| part.content)
         .collect::<Vec<_>>()
         .join("\n\n");
