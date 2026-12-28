@@ -1,10 +1,10 @@
 use crate::core::layout::ContainerKind;
 use crate::core::slides::SlideDeck;
 use crate::core::state::ControlPanelState;
-use crate::ui::components::{centered_horizontal, render_header_bar};
+use crate::ui::components::render_header_bar;
 use eframe::egui::{self, RichText, Stroke};
 use egui_phosphor::regular::{
-    BOOK_OPEN, CHURCH, FUNNEL, GEAR, SCROLL, X,
+    GEAR, X,
 };
 
 use super::search::{close_bible_search, matching_books, prepare_search, split_reference};
@@ -28,66 +28,12 @@ pub fn render_bible_navigation(
         state.bible.show_search = false;
         state.bible.search_focus = true;
     }
+    // Ohne Filter-Knopf immer alle Bücher zeigen.
+    state.bible.testament = 0;
     render_header_bar(ui, ContainerKind::Selection, "workspace-bible", &theme);
-    centered_horizontal(ui, "bible_navigation_toolbar", 72.0, |ui| {
-        let is_filter_active = state.bible.testament != 0;
-        let filter_tooltip = match state.bible.testament {
-            1 => format!("{}: {}", crate::ui::i18n::text(ui, "workspace-filter-books"), crate::ui::i18n::text(ui, "workspace-old-testament")),
-            2 => format!("{}: {}", crate::ui::i18n::text(ui, "workspace-filter-books"), crate::ui::i18n::text(ui, "workspace-new-testament")),
-            _ => crate::ui::i18n::text(ui, "workspace-filter-books").into(),
-        };
-        let filter = theme.icon_button(ui, FUNNEL, &filter_tooltip, is_filter_active, eframe::egui::Vec2::new(28.0, 28.0));
-        egui::Popup::menu(&filter).show(|ui| {
-            ui.set_width(190.0);
-            ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(FUNNEL).size(13.0).color(theme.accent));
-                ui.label(
-                    RichText::new(crate::ui::i18n::text(ui, "workspace-filter-books"))
-                        .size(12.0)
-                        .strong()
-                        .color(theme.text_primary),
-                );
-            });
-            ui.separator();
-            for (value, label, icon, count) in [
-                (0, "workspace-all-books", BOOK_OPEN, "66"),
-                (1, "workspace-old-testament", SCROLL, "39"),
-                (2, "workspace-new-testament", CHURCH, "27"),
-            ] {
-                let is_selected = state.bible.testament == value;
-                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 26.0), egui::Sense::click());
-                if is_selected {
-                    ui.painter().rect_filled(rect, 4.0, theme.accent_soft);
-                } else if resp.hovered() {
-                    ui.painter().rect_filled(rect, 4.0, theme.bg_card_hover);
-                }
-                ui.painter().text(rect.left_center() + egui::vec2(8.0, 0.0), egui::Align2::LEFT_CENTER, icon, egui::FontId::proportional(12.0), if is_selected { theme.accent } else { theme.icon_muted });
-                ui.painter().text(rect.left_center() + egui::vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, crate::ui::i18n::text(ui, label), egui::FontId::proportional(11.0), if is_selected { theme.text_primary } else { theme.text_secondary });
-                ui.painter().text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, format!("({count})"), egui::FontId::proportional(10.0), theme.text_muted);
-                if resp.clicked() {
-                    state.bible.testament = value;
-                    ui.close();
-                }
-            }
-        });
-        let settings_active = state.bible.show_settings;
-        if state
-            .theme
-            .icon_button(
-                ui,
-                GEAR,
-                crate::ui::i18n::text(ui, "workspace-bible-settings-title"),
-                settings_active,
-                egui::vec2(28.0, 28.0),
-            )
-            .clicked()
-        {
-            state.bible.show_settings = !state.bible.show_settings;
-        }
-    });
-    ui.add_space(8.0);
-    version_bar(ui, state, &theme);
+    // Thuthi: kein Filter-Knopf, keine Übersetzungs-Reihe mehr – beides steckt hinter dem
+    // Zahnrad rechts neben dem Suchfeld (Übersetzungen ändern sich fast nie).
+    ui.add_space(4.0);
 
     {
         ui.add_space(4.0);
@@ -96,7 +42,7 @@ pub fn render_bible_navigation(
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut state.bible.search)
                     .hint_text("Buch, Stelle oder Text – z. B. Psalm 102:2")
-                    .desired_width((ui.available_width() - 32.0).max(40.0)),
+                    .desired_width((ui.available_width() - 64.0).max(40.0)),
             );
             if state.bible.search_focus {
                 edit.request_focus();
@@ -110,6 +56,29 @@ pub fn render_bible_navigation(
             {
                 close_bible_search(state);
             }
+            let gear = state.theme.icon_button(
+                ui,
+                GEAR,
+                "Übersetzung & Bibel-Einstellungen",
+                state.bible.show_settings,
+                egui::vec2(28.0, 28.0),
+            );
+            egui::Popup::menu(&gear)
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .show(|ui| {
+                    ui.set_width(300.0);
+                    ui.label(RichText::new("Übersetzung").size(11.0).color(theme.text_secondary));
+                    version_bar(ui, state, &theme);
+                    ui.add_space(6.0);
+                    ui.separator();
+                    if ui
+                        .button(RichText::new(format!("{GEAR}  Weitere Bibel-Einstellungen …")).size(12.0))
+                        .clicked()
+                    {
+                        state.bible.show_settings = true;
+                        ui.close();
+                    }
+                });
         });
         ui.add_space(4.0);
     }
