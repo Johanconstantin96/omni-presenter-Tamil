@@ -410,7 +410,7 @@ fn classic_scene(
     painter.rect_stroke(rect.shrink(h * 0.025), 0.0, Stroke::new(stroke, CHAMPAGNE.gamma_multiply(0.45)), egui::StrokeKind::Inside);
     painter.rect_stroke(rect.shrink(h * 0.037), 0.0, Stroke::new(stroke, CHAMPAGNE.gamma_multiply(0.2)), egui::StrokeKind::Inside);
 
-    painter.text(Pos2::new(cx, at(0.215)), egui::Align2::CENTER_CENTER, spaced("SILVESTER  ·  JMHM"), font(&painter, CAPS, h * 0.03), CHAMPAGNE_SOFT);
+    painter.text(Pos2::new(cx, at(0.215)), egui::Align2::CENTER_CENTER, spaced("JESUS MIRACLE HANDS MINISTRIES"), font(&painter, CAPS, h * 0.03), CHAMPAGNE_SOFT);
     line(at(0.265), w * 0.085, 0.7);
     painter.text(Pos2::new(cx, at(0.415)), egui::Align2::CENTER_CENTER, year.to_string(), font(&painter, SERIF, h * 0.31), CHAMPAGNE);
     line(at(0.645), w * 0.085, 0.7);
