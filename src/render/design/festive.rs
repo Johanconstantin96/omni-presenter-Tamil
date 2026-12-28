@@ -80,6 +80,32 @@ fn gradient(painter: &egui::Painter, rect: Rect, top: Color32, bottom: Color32) 
     painter.add(Shape::mesh(mesh));
 }
 
+/// Weicher, elliptischer Verlauf von `inner` (Mitte) nach `outer` (Rand).
+fn radial(painter: &egui::Painter, center: Pos2, rx: f32, ry: f32, inner: Color32, outer: Color32) {
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(center, inner);
+    let n = 64;
+    for i in 0..=n {
+        let a = i as f32 / n as f32 * std::f32::consts::TAU;
+        mesh.colored_vertex(Pos2::new(center.x + rx * a.cos(), center.y + ry * a.sin()), outer);
+        if i > 0 {
+            mesh.add_triangle(0, i as u32, i as u32 + 1);
+        }
+    }
+    painter.add(Shape::mesh(mesh));
+}
+
+/// Text mit weichem, dunklem Schatten (gut lesbar vor Feuerwerk).
+fn shadowed(painter: &egui::Painter, pos: Pos2, text: &str, font: egui::FontId, color: Color32) {
+    let r = font.size * 0.035 + 1.5;
+    for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)] {
+        for k in [1.0, 2.0] {
+            painter.text(pos + Vec2::new(dx * r * k, dy * r * k), egui::Align2::CENTER_CENTER, text, font.clone(), Color32::from_black_alpha(55));
+        }
+    }
+    painter.text(pos, egui::Align2::CENTER_CENTER, text, font, color);
+}
+
 fn glow(painter: &egui::Painter, center: Pos2, radius: f32, color: Color32) {
     // weicher Lichtkreis aus mehreren transparenten Ringen
     for step in 0..6 {
@@ -279,13 +305,20 @@ pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms
     if celebrating {
         let video = FIREWORK_VIDEO.lock().ok().and_then(|v| v.clone());
         match video {
-            Some(path) => media_background(&painter, rect, &path, 110),
+            Some(path) => media_background(&painter, rect, &path, 90),
             None => paint(&painter, rect, now_ms, target_ms),
         }
-        painter.text(Pos2::new(cx, at(0.40)), egui::Align2::CENTER_CENTER, year.to_string(), font(&painter, SERIF, h * 0.30), CHAMPAGNE);
-        line(at(0.56), w * 0.09, 0.7);
-        painter.text(Pos2::new(cx, at(0.64)), egui::Align2::CENTER_CENTER, "Frohes neues Jahr", font(&painter, SERIF, h * 0.085), IVORY);
-        painter.text(Pos2::new(cx, at(0.75)), egui::Align2::CENTER_CENTER, "இனிய புத்தாண்டு வாழ்த்துக்கள்", egui::FontId::proportional(h * 0.05), IVORY);
+        // Mitte stark abdunkeln, Rand bleibt hell – Schrift gut lesbar
+        radial(&painter, Pos2::new(cx, at(0.6)), w * 0.45, h * 0.5, Color32::from_black_alpha(215), Color32::from_black_alpha(0));
+        let gold = Color32::from_rgb(226, 200, 146);
+        let ivory = Color32::from_rgb(246, 240, 226);
+        shadowed(&painter, Pos2::new(cx, at(0.40)), &year.to_string(), font(&painter, SERIF, h * 0.30), gold);
+        painter.line_segment(
+            [Pos2::new(cx - w * 0.09, at(0.63)), Pos2::new(cx + w * 0.09, at(0.63))],
+            Stroke::new((h / 540.0).max(1.0), Color32::from_rgb(200, 175, 125)),
+        );
+        shadowed(&painter, Pos2::new(cx, at(0.71)), "Frohes neues Jahr", font(&painter, SERIF, h * 0.09), ivory);
+        shadowed(&painter, Pos2::new(cx, at(0.81)), "இனிய புத்தாண்டு வாழ்த்துக்கள்", egui::FontId::proportional(h * 0.048), ivory);
         painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
         return;
     }
@@ -294,7 +327,32 @@ pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms
     match background {
         Some(path) => media_background(&painter, rect, &path, 150),
         None => {
-            painter.rect_filled(rect, 0.0, Color32::from_rgb(5, 5, 5));
+            // tiefes Nachtblau mit warmem Goldschimmer von unten und langsam schwebendem Goldstaub
+            gradient(&painter, rect, Color32::from_rgb(9, 11, 24), Color32::from_rgb(3, 3, 8));
+            let t = (now_ms % 3_600_000) as f64 / 1000.0;
+            let breathe = 0.9 + 0.1 * (t * 0.3).sin() as f32;
+            radial(
+                &painter,
+                Pos2::new(cx, rect.bottom() + h * 0.25),
+                w * 0.56,
+                h * 0.9,
+                Color32::from_rgba_unmultiplied(92, 70, 30, (150.0 * breathe) as u8),
+                Color32::from_rgba_unmultiplied(0, 0, 0, 0),
+            );
+            for i in 0..70u64 {
+                let seed = 50_000 + i;
+                let speed = 0.004 + rnd(seed, 1) as f64 * 0.01;
+                let y = (rnd(seed, 2) as f64 - t * speed).rem_euclid(1.05) as f32 - 0.02;
+                let x = rnd(seed, 3) + ((t * 0.2 + rnd(seed, 4) as f64 * 6.0).sin() as f32) * 0.006;
+                let twinkle = 0.55 + 0.45 * ((t * (0.6 + rnd(seed, 5) as f64) + i as f64).sin() as f32);
+                let radius = (1.2 + rnd(seed, 6).powi(3) * 4.8) * (h / 1080.0).max(0.2);
+                let alpha = (0.15 + 0.4 * twinkle) * if radius > 4.0 { 0.45 } else { 1.0 };
+                painter.circle_filled(
+                    Pos2::new(rect.left() + x * w, rect.top() + y * h),
+                    radius,
+                    Color32::from_rgba_unmultiplied(230, 200, 140, (alpha * 255.0) as u8),
+                );
+            }
         }
     }
     // doppelter, feiner Goldrahmen
@@ -318,7 +376,7 @@ pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms
         painter.text(Pos2::new(x, at(0.745)), egui::Align2::CENTER_CENTER, value, font(&painter, THIN, h * 0.1), IVORY);
         painter.text(Pos2::new(x, at(0.83)), egui::Align2::CENTER_CENTER, spaced(label), font(&painter, CAPS, h * 0.019), CHAMPAGNE_SOFT);
     }
-    painter.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+    painter.ctx().request_repaint_after(std::time::Duration::from_millis(50));
 }
 
 /// Mitternacht aus dem Countdown des Designs.
