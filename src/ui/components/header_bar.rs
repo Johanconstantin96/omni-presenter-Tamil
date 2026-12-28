@@ -11,7 +11,7 @@ pub fn render_header_bar(ui: &mut egui::Ui, kind: ContainerKind, title: &str, th
     let language = crate::ui::i18n::language(ui.ctx());
     let title = language.text(title);
     let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(ui.available_width(), 26.0),
+        egui::vec2(ui.available_width(), 20.0),
         egui::Sense::click_and_drag(),
     );
     let max_text_w = (rect.width() - 32.0).max(10.0);

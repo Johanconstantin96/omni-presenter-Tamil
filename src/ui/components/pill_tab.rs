@@ -11,21 +11,21 @@ pub fn render_pill_tabs(
     ui.scope(|ui| {
         let mut newly_selected = None;
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = Vec2::new(5.0, 5.0);
+            ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
 
             for (tab_idx, (icon, label)) in tabs.iter().enumerate() {
                 let is_sel = selected_idx == tab_idx;
                 let id = ui.make_persistent_id(("pill", tab_idx));
 
                 let dummy_text = format!("{} {}", icon, label);
-                let text_font = egui::FontId::proportional(11.5);
+                let text_font = egui::FontId::proportional(11.0);
                 let galley = ui.painter().layout_no_wrap(
                     dummy_text,
                     text_font,
                     theme.text_primary,
                 );
-                let pad_x = 9.0;
-                let min_w = (galley.size().x + pad_x * 2.0).max(50.0);
+                let pad_x = 6.0;
+                let min_w = (galley.size().x + pad_x * 2.0).max(36.0);
                 let (rect, resp) = ui.allocate_exact_size(
                     Vec2::new(min_w, 25.0),
                     egui::Sense::click(),

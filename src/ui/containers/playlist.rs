@@ -34,10 +34,11 @@ pub fn render_playlist_column(
     // Botões embaixo da barra de título (centralizados)
     // Thuthi Presenter: Agenda ist nur eine Übersicht – speichern, öffnen, leeren.
     let mut clear_requested = false;
+    let button_w = ((ui.available_width() - 4.0 * 6.0 - 4.0) / 5.0).clamp(36.0, 58.0);
     centered_horizontal(ui, "playlist_toolbar", 300.0, |ui| {
         // Thuthi: Symbole mit Beschriftung, damit klar ist, was welcher Knopf macht.
         let btn = |ui: &mut egui::Ui, icon: &str, label: &str, tip: &str| {
-            theme.icon_button_labeled(ui, icon, Some(label), tip, false, egui::vec2(56.0, 42.0))
+            theme.icon_button_labeled(ui, icon, Some(label), tip, false, egui::vec2(button_w, 42.0))
         };
         if btn(ui, FLOPPY_DISK, "Speichern", "Agenda speichern").clicked() {
             super::playlist_transfer::save_agenda(state, db, ui.ctx());
@@ -110,6 +111,8 @@ pub fn render_playlist_column(
         .auto_shrink([false, false])
         .max_height(scroll_h)
         .show(ui, |ui| {
+            // Thuthi: engere Agenda – mehr Einträge auf einen Blick.
+            ui.spacing_mut().item_spacing.y = 2.0;
             let toggled_played_idx: Option<usize> = None;
             let mut play_selection = false;
             let mut preview_selection = false;
@@ -187,7 +190,7 @@ pub fn render_playlist_column(
                     || (state.playlist_selection.selected.is_empty() && state.selected_playlist_index == Some(idx));
                 let row_w = ui.available_width();
                 let (rect, resp) =
-                    ui.allocate_exact_size(Vec2::new(row_w, 28.0), egui::Sense::click_and_drag());
+                    ui.allocate_exact_size(Vec2::new(row_w, 26.0), egui::Sense::click_and_drag());
 
                 crate::ui::components::interaction::row_emphasis(ui, &resp, is_selected, &theme);
                 if resp.drag_started() {

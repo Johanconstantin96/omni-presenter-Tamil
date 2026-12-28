@@ -24,9 +24,12 @@ pub(super) fn toolbar(
         language.text("library-title"),
         &theme,
     );
-    centered_horizontal(ui, "selection_toolbar", 160.0, |ui| {
+    // Thuthi: Symbole mit Beschriftung; Breite passt sich schmalen Feldern an.
+    let button_w = ((ui.available_width() - 4.0 * 6.0 - 4.0) / 5.0).clamp(36.0, 56.0);
+    let size = egui::vec2(button_w, 42.0);
+    centered_horizontal(ui, "selection_toolbar", 300.0, |ui| {
         let kind = LibraryKind::from_tab(state.selected_tab);
-        if toolbar_icon_button(ui, PLUS_CIRCLE, language.text(kind.create_label()), &theme)
+        if theme.icon_button_labeled(ui, PLUS_CIRCLE, Some("Neu"), language.text(kind.create_label()), false, size)
             .clicked()
         {
             if state.selected_tab == 4 {
@@ -41,7 +44,7 @@ pub(super) fn toolbar(
         } else {
             language.text("library-web-search")
         };
-        if toolbar_icon_button(ui, GLOBE, link_label, &theme).clicked() {
+        if theme.icon_button_labeled(ui, GLOBE, Some("Online"), link_label, false, size).clicked() {
             if is_media {
                 state.web_media_modal.open = true;
             } else {
@@ -49,7 +52,7 @@ pub(super) fn toolbar(
                 state.web_lyrics_search.focus = true;
             }
         }
-        if toolbar_icon_button(ui, FOLDER_PLUS, language.text("common-new-folder"), &theme)
+        if theme.icon_button_labeled(ui, FOLDER_PLUS, Some("Ordner"), language.text("common-new-folder"), false, size)
             .clicked()
         {
             state.show_create_folder_modal = true;
@@ -64,7 +67,7 @@ pub(super) fn toolbar(
         } else {
             language.text("library-tags").to_string()
         };
-        let filter = theme.icon_button(ui, FUNNEL, &filter_tooltip, is_filter_active, eframe::egui::Vec2::new(28.0, 28.0));
+        let filter = theme.icon_button_labeled(ui, FUNNEL, Some("Filter"), &filter_tooltip, is_filter_active, size);
         egui::Popup::menu(&filter).show(|ui| {
             ui.set_width(220.0);
             ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
@@ -243,13 +246,9 @@ pub(super) fn toolbar(
                 }
             }
         });
-        if toolbar_icon_button(
-            ui,
-            SLIDERS_HORIZONTAL,
-            language.text("library-projection-options"),
-            &theme,
-        )
-        .clicked()
+        if theme
+            .icon_button_labeled(ui, SLIDERS_HORIZONTAL, Some("Optionen"), language.text("library-projection-options"), false, size)
+            .clicked()
         {
             state.library_projection_modal_tab = state.selected_tab;
             state.show_library_projection_modal = true;
@@ -259,7 +258,7 @@ pub(super) fn toolbar(
         (MUSIC_NOTES, language.text("library-songs")),
         (VIDEO, language.text("library-media")),
         (FILE_TEXT, language.text("library-texts")),
-        (BOOK_OPEN, language.text("library-verses")),
+        (BOOK_OPEN, "Verse"),
         (ICON_DESIGN, language.text("library-designs")),
     ];
     if let Some(tab) = render_pill_tabs(ui, state.selected_tab, &tabs, &theme) {
