@@ -282,13 +282,61 @@ fn spaced(text: &str) -> String {
 /// Silvester „klassisch“: Schwarz, doppelter Goldrahmen, Jahreszahl in Serifenschrift,
 /// darunter Stunden : Minuten : Sekunden. Um 00:00 Feuerwerk mit Glückwunsch.
 pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option<u64>) {
+    let Some(target) = target_ms else {
+        classic_scene(painter, rect, now_ms, target_ms, None, 1.0);
+        return;
+    };
+    let video = FIREWORK_VIDEO.lock().ok().and_then(|v| v.clone());
+    // Video schon 15 s vorher unsichtbar starten, damit um 00:00 sofort Bild da ist.
+    if now_ms < target && now_ms + 15_000 >= target
+        && let Some(path) = &video
+    {
+        let mut hidden = painter.clone();
+        hidden.set_opacity(0.004);
+        media_background(&hidden, rect, path, 0);
+    }
+    const CROSSFADE_MS: f32 = 2200.0;
+    const TEXT_DELAY_MS: f32 = 900.0;
+    const TEXT_FADE_MS: f32 = 1800.0;
+    let ease = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    };
+    if now_ms >= target && ((now_ms - target) as f32) < TEXT_DELAY_MS + TEXT_FADE_MS {
+        // Weicher Übergang: Countdown blendet aus, Feuerwerk blendet ein, danach die Schrift.
+        let since = (now_ms - target) as f32;
+        let fade_in = ease(since / CROSSFADE_MS);
+        let text = ease((since - TEXT_DELAY_MS) / TEXT_FADE_MS);
+        let mut new_year = painter.clone();
+        new_year.multiply_opacity(fade_in);
+        classic_scene(&new_year, rect, now_ms, target_ms, Some(true), text);
+        if fade_in < 1.0 {
+            let mut old = painter.clone();
+            old.multiply_opacity(1.0 - fade_in);
+            classic_scene(&old, rect, target, target_ms, Some(false), 1.0);
+        }
+        painter.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+        return;
+    }
+    classic_scene(painter, rect, now_ms, target_ms, None, 1.0);
+}
+
+/// `force`: Some(true) = Neujahrsbild, Some(false) = Countdown, None = nach Uhrzeit.
+fn classic_scene(
+    painter: &egui::Painter,
+    rect: Rect,
+    now_ms: u64,
+    target_ms: Option<u64>,
+    force: Option<bool>,
+    text_alpha: f32,
+) {
     let painter = painter.with_clip_rect(painter.clip_rect().intersect(rect));
     let h = rect.height();
     let w = rect.width();
     let at = |fy: f32| rect.top() + h * fy;
     let cx = rect.center().x;
     let target = target_ms.unwrap_or(0);
-    let celebrating = target_ms.is_some_and(|t| now_ms >= t);
+    let celebrating = force.unwrap_or_else(|| target_ms.is_some_and(|t| now_ms >= t));
     let year = {
         use chrono::Datelike;
         chrono::DateTime::from_timestamp_millis(target as i64)
@@ -312,6 +360,8 @@ pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms
         radial(&painter, Pos2::new(cx, at(0.6)), w * 0.45, h * 0.5, Color32::from_black_alpha(215), Color32::from_black_alpha(0));
         let gold = Color32::from_rgb(226, 200, 146);
         let ivory = Color32::from_rgb(246, 240, 226);
+        let mut painter = painter.clone();
+        painter.multiply_opacity(text_alpha);
         shadowed(&painter, Pos2::new(cx, at(0.40)), &year.to_string(), font(&painter, SERIF, h * 0.30), gold);
         painter.line_segment(
             [Pos2::new(cx - w * 0.09, at(0.63)), Pos2::new(cx + w * 0.09, at(0.63))],
