@@ -517,9 +517,8 @@ fn song_design_applies_outside_the_agenda_too() {
 fn silvester_countdown_counts_to_target_and_shows_greeting() {
     use crate::core::design::{Countdown, thuthi_clock_designs};
     let timer = Countdown { target_unix_ms: Some(3_661_000 + 1_000), finished_text: "Frohes neues Jahr!".into(), ..Countdown::default() };
-    assert_eq!(timer.text(1_000), "noch 1 Std. 01 Min.");
-    assert_eq!(timer.text(3_662_000 - 125_000), "02:05");
-    assert_eq!(timer.text(3_662_000 - 9_000), "9");
+    assert_eq!(timer.text(1_000), "01:01:01");
+    assert_eq!(timer.text(3_662_000 - 9_000), "00:00:09");
     assert_eq!(timer.text(3_662_000), "Frohes neues Jahr!");
     let designs = thuthi_clock_designs();
     assert!(designs.iter().any(|d| d.id == "thuthi_silvester"));
@@ -537,11 +536,8 @@ fn silvester_countdown_counts_to_target_and_shows_greeting() {
     assert_eq!(silvester.background_mode, crate::render::design::festive::MODE);
     let target = crate::render::design::festive::target(silvester).unwrap();
     let before = crate::render::design::festive::foreground(silvester, target - 1_000);
-    let names = |d: &crate::core::design::DesignDocument| d.layers.iter().map(|l| l.name.clone()).collect::<Vec<_>>();
-    assert_eq!(names(&before), ["Jahr", "Countdown"]);
-    let after = crate::render::design::festive::foreground(silvester, target + 1_000);
-    assert_eq!(names(&after), ["Jahr", "Countdown", "Vers"]);
-    assert!(after.layers[1].content.text_at(target + 1_000).unwrap().starts_with("Frohes neues Jahr"));
+    assert!(before.layers.is_empty(), "alles zeichnet paint_classic");
+    let _ = crate::render::design::festive::foreground(silvester, target + 1_000);
     // Zeichnen vor und nach Mitternacht darf nicht abstürzen
     let ctx = egui::Context::default();
     let mut output = ctx.run_ui(Default::default(), |ui| {

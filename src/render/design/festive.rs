@@ -203,67 +203,122 @@ pub fn paint(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option
     painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
 }
 
-/// Vor Mitternacht ohne Vers; ab 00:00 Glückwunsch + Vers. Ältere Silvester-Designs:
-/// Uhr und „Noch bis …“ nach Mitternacht ausblenden.
+/// Thuthi: Alles zeichnet `paint_classic`; die Ebenen (nur der Countdown) bleiben unsichtbar.
 pub fn foreground(
     scene: &crate::core::design::DesignDocument,
-    now_ms: u64,
+    _now_ms: u64,
 ) -> crate::core::design::DesignDocument {
-    use crate::core::design::LayerContent;
     let mut fg = scene.clone();
     fg.background_mode = "transparent".into();
-    let celebrating = target(scene).is_some_and(|target| now_ms >= target);
-    fg.layers.retain(|layer| {
-        if layer.name == "Vers" {
-            return celebrating;
-        }
-        if !celebrating {
-            return true;
-        }
-        match &layer.content {
-            LayerContent::Clock { .. } => false,
-            LayerContent::Text(text) => !text.starts_with("Noch bis"),
-            _ => true,
-        }
-    });
+    fg.layers.clear();
     fg
 }
 
-/// Thuthi: Pfad eines echten Feuerwerk-Videos aus den Medien (jedes Bild aus frame.rs gesetzt).
+/// Echtes Feuerwerk-Video (Medien, Name mit „Feuerwerk“/„Firework“) – aus frame.rs gesetzt.
 pub static FIREWORK_VIDEO: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+/// Eigener Hintergrund (Medien, Name mit „Silvester“; Video oder Bild) – aus frame.rs gesetzt.
+pub static SILVESTER_BACKGROUND: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// Schlichter Hintergrund: Schwarz mit warmem Schimmer; ab 00:00 echtes Feuerwerk-Video,
-/// falls vorhanden, sonst das gezeichnete Feuerwerk.
-pub fn paint_elegant(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option<u64>) {
-    let celebrating = target_ms.is_some_and(|target| now_ms >= target);
-    let video = FIREWORK_VIDEO.lock().ok().and_then(|v| v.clone());
+const CHAMPAGNE: Color32 = Color32::from_rgb(217, 189, 134);
+const CHAMPAGNE_SOFT: Color32 = Color32::from_rgb(191, 164, 116);
+const IVORY: Color32 = Color32::from_rgb(239, 230, 210);
+const SERIF: &str = "Cormorant Garamond Light";
+const CAPS: &str = "Cinzel";
+const THIN: &str = "Jost";
+
+fn media_background(painter: &egui::Painter, rect: Rect, path: &str, dim: u8) {
+    let mut theme = crate::core::models::PresentationTheme::default();
+    let lower = path.to_lowercase();
+    if [".png", ".jpg", ".jpeg", ".webp", ".bmp"].iter().any(|e| lower.ends_with(e)) {
+        theme.bg_type = "image".into();
+        theme.bg_image_path = path.to_string();
+    } else {
+        theme.bg_type = "video".into();
+        theme.options.video.path = path.to_string();
+        theme.options.video.repeat = true;
+        theme.options.video.paused = false;
+    }
+    crate::render::paint_theme_bg(painter, rect, &theme, 0.0);
+    painter.rect_filled(rect, 0.0, Color32::from_black_alpha(dim));
+}
+
+fn font(painter: &egui::Painter, name: &str, size: f32) -> egui::FontId {
+    crate::core::models::fonts::ensure_font_loaded_in_egui(painter.ctx(), name);
+    let family = egui::FontFamily::Name(name.into());
+    let known = painter.ctx().fonts(|f| f.families().contains(&family));
+    egui::FontId::new(size, if known { family } else { egui::FontFamily::Proportional })
+}
+
+fn spaced(text: &str) -> String {
+    text.chars().map(|c| c.to_string()).collect::<Vec<_>>().join(" ")
+}
+
+/// Silvester „klassisch“: Schwarz, doppelter Goldrahmen, Jahreszahl in Serifenschrift,
+/// darunter Stunden : Minuten : Sekunden. Um 00:00 Feuerwerk mit Glückwunsch.
+pub fn paint_classic(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option<u64>) {
+    let painter = painter.with_clip_rect(painter.clip_rect().intersect(rect));
+    let h = rect.height();
+    let w = rect.width();
+    let at = |fy: f32| rect.top() + h * fy;
+    let cx = rect.center().x;
+    let target = target_ms.unwrap_or(0);
+    let celebrating = target_ms.is_some_and(|t| now_ms >= t);
+    let year = {
+        use chrono::Datelike;
+        chrono::DateTime::from_timestamp_millis(target as i64)
+            .map(|d| d.with_timezone(&chrono::Local).year())
+            .unwrap_or_else(|| chrono::Local::now().year() + 1)
+    };
+    let line = |y: f32, half: f32, alpha: f32| {
+        painter.line_segment(
+            [Pos2::new(cx - half, y), Pos2::new(cx + half, y)],
+            Stroke::new((h / 1000.0).max(0.6), CHAMPAGNE.gamma_multiply(alpha)),
+        );
+    };
+
     if celebrating {
-        if let Some(path) = video {
-            let mut theme = crate::core::models::PresentationTheme::default();
-            theme.bg_type = "video".into();
-            theme.options.video.path = path;
-            theme.options.video.repeat = true;
-            theme.options.video.paused = false;
-            crate::render::paint_theme_bg(painter, rect, &theme, 0.0);
-            // leicht abdunkeln, damit der Text gut lesbar bleibt
-            painter.rect_filled(rect, 0.0, Color32::from_black_alpha(90));
-            painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
-            return;
+        let video = FIREWORK_VIDEO.lock().ok().and_then(|v| v.clone());
+        match video {
+            Some(path) => media_background(&painter, rect, &path, 110),
+            None => paint(&painter, rect, now_ms, target_ms),
         }
-        paint(painter, rect, now_ms, target_ms);
+        painter.text(Pos2::new(cx, at(0.40)), egui::Align2::CENTER_CENTER, year.to_string(), font(&painter, SERIF, h * 0.30), CHAMPAGNE);
+        line(at(0.56), w * 0.09, 0.7);
+        painter.text(Pos2::new(cx, at(0.64)), egui::Align2::CENTER_CENTER, "Frohes neues Jahr", font(&painter, SERIF, h * 0.085), IVORY);
+        painter.text(Pos2::new(cx, at(0.75)), egui::Align2::CENTER_CENTER, "இனிய புத்தாண்டு வாழ்த்துக்கள்", egui::FontId::proportional(h * 0.05), IVORY);
+        painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
         return;
     }
-    let painter = painter.with_clip_rect(painter.clip_rect().intersect(rect));
-    painter.rect_filled(rect, 0.0, Color32::BLACK);
-    let t = (now_ms % 600_000) as f32 / 1000.0;
-    let breathe = 0.85 + 0.15 * (t * 0.35).sin();
-    glow(
-        &painter,
-        Pos2::new(rect.center().x, rect.bottom() + rect.height() * 0.35),
-        rect.width() * 0.55,
-        Color32::from_rgba_unmultiplied(120, 92, 40, (70.0 * breathe) as u8),
-    );
-    painter.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+
+    let background = SILVESTER_BACKGROUND.lock().ok().and_then(|v| v.clone());
+    match background {
+        Some(path) => media_background(&painter, rect, &path, 150),
+        None => {
+            painter.rect_filled(rect, 0.0, Color32::from_rgb(5, 5, 5));
+        }
+    }
+    // doppelter, feiner Goldrahmen
+    let stroke = (h / 1000.0).max(0.6);
+    painter.rect_stroke(rect.shrink(h * 0.025), 0.0, Stroke::new(stroke, CHAMPAGNE.gamma_multiply(0.45)), egui::StrokeKind::Inside);
+    painter.rect_stroke(rect.shrink(h * 0.037), 0.0, Stroke::new(stroke, CHAMPAGNE.gamma_multiply(0.2)), egui::StrokeKind::Inside);
+
+    painter.text(Pos2::new(cx, at(0.215)), egui::Align2::CENTER_CENTER, spaced("SILVESTER  ·  JMHM"), font(&painter, CAPS, h * 0.03), CHAMPAGNE_SOFT);
+    line(at(0.265), w * 0.085, 0.7);
+    painter.text(Pos2::new(cx, at(0.415)), egui::Align2::CENTER_CENTER, year.to_string(), font(&painter, SERIF, h * 0.31), CHAMPAGNE);
+    line(at(0.645), w * 0.085, 0.7);
+
+    let seconds = target.saturating_sub(now_ms).div_ceil(1000);
+    let parts = [
+        (format!("{:02}", seconds / 3600), "STUNDEN"),
+        (format!("{:02}", seconds / 60 % 60), "MINUTEN"),
+        (format!("{:02}", seconds % 60), "SEKUNDEN"),
+    ];
+    for (i, (value, label)) in parts.iter().enumerate() {
+        let x = cx + (i as f32 - 1.0) * w * 0.145;
+        painter.text(Pos2::new(x, at(0.745)), egui::Align2::CENTER_CENTER, value, font(&painter, THIN, h * 0.1), IVORY);
+        painter.text(Pos2::new(x, at(0.83)), egui::Align2::CENTER_CENTER, spaced(label), font(&painter, CAPS, h * 0.019), CHAMPAGNE_SOFT);
+    }
+    painter.ctx().request_repaint_after(std::time::Duration::from_millis(250));
 }
 
 /// Mitternacht aus dem Countdown des Designs.

@@ -168,7 +168,7 @@ pub fn paint_themed(
     // Thuthi: festlicher Silvester-Hintergrund mit Feuerwerk.
     if scene.background_mode == festive::MODE {
         let now = now_ms();
-        festive::paint_elegant(painter, rect, now, festive::target(scene));
+        festive::paint_classic(painter, rect, now, festive::target(scene));
         paint(painter, rect, &festive::foreground(scene, now));
         return;
     }

@@ -15,6 +15,13 @@ pub(crate) const HIND_MADURAI_FACES: [&[u8]; 4] = [
     include_bytes!("../../assets/fonts/HindMadurai-Bold.ttf"),
 ];
 
+/// Thuthi: edle Schriften (OFL) für den Silvester-Countdown, auf jedem PC vorhanden.
+pub(crate) const ELEGANT_FACES: [&[u8]; 3] = [
+    include_bytes!("../../assets/fonts/CormorantGaramond-Light.ttf"),
+    include_bytes!("../../assets/fonts/Cinzel-Regular.ttf"),
+    include_bytes!("../../assets/fonts/Jost-ExtraLight.ttf"),
+];
+
 /// Adds the Tamil fallback at the end of a named (theme) font family.
 pub(crate) fn add_tamil_fallback(ctx: &egui::Context, family: &str) {
     ctx.add_font(egui::FontInsert::new(

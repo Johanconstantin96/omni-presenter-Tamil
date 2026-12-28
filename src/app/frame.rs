@@ -43,6 +43,14 @@ impl PresentationApp {
                 })
                 .map(|m| m.file_path.clone());
         }
+        if let Ok(mut slot) = crate::render::design::festive::SILVESTER_BACKGROUND.lock() {
+            *slot = self
+                .control_state
+                .media_items
+                .iter()
+                .find(|m| format!("{} {}", m.title, m.file_path).to_lowercase().contains("silvester"))
+                .map(|m| m.file_path.clone());
+        }
         // Thuthi: Logo pro Element (z. B. beim Intro aus, bei Liedern an).
         self.control_state.sync_logo_for_live(&self.slide_deck);
         // Thuthi: Design pro Element (Agenda-Eintrag), Standard Schwarz.

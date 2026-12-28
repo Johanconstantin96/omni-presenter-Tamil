@@ -129,6 +129,9 @@ pub fn get_system_fonts() -> &'static SystemFonts {
         for face in crate::render::fonts::HIND_MADURAI_FACES {
             db.load_font_data(face.to_vec());
         }
+        for face in crate::render::fonts::ELEGANT_FACES {
+            db.load_font_data(face.to_vec());
+        }
 
         let mut families_set = HashSet::new();
         for face in db.faces() {
