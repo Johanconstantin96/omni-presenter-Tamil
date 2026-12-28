@@ -287,7 +287,12 @@ pub fn render_bible_text(
                 let live = *presenting && deck.live_artist() == bible.id && deck.live_slide_text().ends_with(&reference);
                 let display = if text.is_empty() { crate::ui::i18n::text(ui, "workspace-this-source-has-no-text-for-this-verse") } else { text.as_str() };
                 let response = verse_row(ui, ("verse", book, state.bible_chapter, number), &format!("{number}."), display, selected, live, &theme);
-                drag_passage(ui, &response, || if selected { selected_passage(state) } else { bible.passage(book, state.bible_chapter, number, number) });
+                drag_passage(ui, &response, || if selected {
+                    // Thuthi: wie „Zur Agenda“ – jeder Vers eine eigene Folie, mit Tamil.
+                    super::selection::selection_entry(state).map(|(reference, version, content)| {
+                        crate::core::bible::BiblePassage { reference, version, content }
+                    })
+                } else { bible.passage(book, state.bible_chapter, number, number) });
                 if selected && state.bible.scroll_to_verse { response.scroll_to_me(Some(egui::Align::Center)); state.bible.scroll_to_verse = false; }
                 if !text.is_empty() {
                     if response.clicked() || response.double_clicked() {

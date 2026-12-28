@@ -313,7 +313,7 @@ pub(super) fn is_in_selection(state: &ControlPanelState, number: usize) -> bool 
 ///
 /// A multi-verse range stays a single entry (title = the whole reference) but its text keeps one
 /// verse per slide unless "juntar em um slide" is enabled.
-fn selection_entry(state: &ControlPanelState) -> Option<(String, String, String)> {
+pub(super) fn selection_entry(state: &ControlPanelState) -> Option<(String, String, String)> {
     let passage = selected_passage(state)?;
     // Thuthi: In der Agenda ist jeder Vers immer eine eigene, einzeln klickbare Folie –
     // unabhängig von „Auf einer Folie zusammenfassen“ (das gilt nur fürs direkte Projizieren).
