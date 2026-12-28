@@ -564,9 +564,9 @@ fn strophe_edit_keeps_first_stanza_without_title_slide() {
 fn thuthi_agenda_template_has_countdown_intro_and_bible() {
     let mut state = crate::core::state::ControlPanelState::default();
     state.media_items.push(crate::core::models::MediaItem::new("Intro 2026", "Medien/intro.mp4", ""));
+    state.media_items.push(crate::core::models::MediaItem::new("JMHM_Willkommensvideo", "Videos/JMHM_Willkommensvideo.mp4", ""));
     let items = state.thuthi_agenda_template();
     let titles: Vec<&str> = items.iter().map(|i| i.title.as_str()).collect();
-    assert_eq!(titles, ["Gottesdienst-Countdown", "Intro 2026", "Bibel"]);
-    assert_eq!(items[0].content, "thuthi_gottesdienst");
-    assert_eq!(items[1].content, "Medien/intro.mp4");
+    assert_eq!(titles, ["JMHM_Willkommensvideo", "Bibel"]);
+    assert_eq!(items[0].content, "Videos/JMHM_Willkommensvideo.mp4");
 }

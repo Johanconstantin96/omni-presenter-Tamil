@@ -666,17 +666,15 @@ impl ControlPanelState {
     /// (erste Mediendatei mit „intro“ im Namen) und Bibel. Lieder kommen danach dazu.
     pub fn thuthi_agenda_template(&self) -> Vec<crate::core::models::PlaylistItem> {
         use crate::core::models::{PlaylistItem, PlaylistItemKind};
-        let mut items = vec![PlaylistItem {
-            id: crate::core::preferences::new_id("design"),
-            title: "Gottesdienst-Countdown".into(),
-            subtitle: self.settings.language.text("workspace-design").to_string(),
-            kind: PlaylistItemKind::Design,
-            played: false,
-            content: "thuthi_gottesdienst".into(),
-        }];
-        if let Some(intro) = self.media_items.iter().find(|m| {
-            m.title.to_lowercase().contains("intro") || m.file_path.to_lowercase().contains("intro")
-        }) {
+        // Thuthi: Standard-Agenda = Willkommensvideo + Bibel (kein Countdown mehr).
+        let mut items = Vec::new();
+        let matches = |m: &crate::core::models::MediaItem, key: &str| {
+            m.title.to_lowercase().contains(key) || m.file_path.to_lowercase().contains(key)
+        };
+        let intro = ["willkommen", "jmhm", "intro"]
+            .iter()
+            .find_map(|key| self.media_items.iter().find(|m| matches(m, key)));
+        if let Some(intro) = intro {
             items.push(PlaylistItem {
                 id: crate::core::preferences::new_id("media"),
                 title: intro.title.clone(),
