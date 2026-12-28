@@ -8,12 +8,12 @@ use crate::core::state::ControlPanelState;
 use crate::services::db::AppDb;
 use crate::ui::components::{
     centered_horizontal, context_menu_danger_item, context_menu_disabled_item, context_menu_header,
-    context_menu_item, context_menu_separator, render_header_bar, toolbar_icon_button,
+    context_menu_item, context_menu_separator, render_header_bar,
 };
 use eframe::egui::{self, RichText, Vec2};
 use egui_phosphor::regular::{
     ARROW_DOWN, ARROW_UP, BOOK_OPEN, CHECK_CIRCLE, CIRCLE, CLOCK,
-    EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, MINUS_CIRCLE, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
+    EXPORT, EYE, FILE_TEXT, FLOPPY_DISK, FOLDER_OPEN, X, MUSIC_NOTE, PENCIL_SIMPLE, PLAY, PLUS, PUSH_PIN, TRASH,
     VIDEO,
 };
 
@@ -34,11 +34,15 @@ pub fn render_playlist_column(
     // Botões embaixo da barra de título (centralizados)
     // Thuthi Presenter: Agenda ist nur eine Übersicht – speichern, öffnen, leeren.
     let mut clear_requested = false;
-    centered_horizontal(ui, "playlist_toolbar", 200.0, |ui| {
-        if toolbar_icon_button(ui, FLOPPY_DISK, "Agenda speichern", &theme).clicked() {
+    centered_horizontal(ui, "playlist_toolbar", 300.0, |ui| {
+        // Thuthi: Symbole mit Beschriftung, damit klar ist, was welcher Knopf macht.
+        let btn = |ui: &mut egui::Ui, icon: &str, label: &str, tip: &str| {
+            theme.icon_button_labeled(ui, icon, Some(label), tip, false, egui::vec2(56.0, 42.0))
+        };
+        if btn(ui, FLOPPY_DISK, "Speichern", "Agenda speichern").clicked() {
             super::playlist_transfer::save_agenda(state, db, ui.ctx());
         }
-        if toolbar_icon_button(ui, FOLDER_OPEN, "Agenda öffnen", &theme).clicked()
+        if btn(ui, FOLDER_OPEN, "Öffnen", "Agenda öffnen").clicked()
             && let Some(path) = rfd::FileDialog::new()
                 .set_title("Agenda öffnen")
                 .add_filter("Agenda (*.opplaylist)", &["opplaylist"])
@@ -46,7 +50,7 @@ pub fn render_playlist_column(
         {
             state.pending_file_imports.push(path);
         }
-        if toolbar_icon_button(ui, MINUS_CIRCLE, "Aus der Agenda entfernen (ausgewählte Einträge)", &theme).clicked() {
+        if btn(ui, X, "Entfernen", "Ausgewählten Eintrag aus der Agenda entfernen").clicked() {
             if !state.playlist_selection.selected.is_empty() {
                 state.playlist.retain(|it| !state.playlist_selection.selected.contains(&it.id));
                 state.playlist_selection.clear();
@@ -60,12 +64,12 @@ pub fn render_playlist_column(
                 state.notify("Erst einen Eintrag in der Agenda anklicken.");
             }
         }
-        if toolbar_icon_button(ui, TRASH, "Agenda leeren", &theme).clicked() {
+        if btn(ui, TRASH, "Leeren", "Ganze Agenda leeren").clicked() {
             clear_requested = true;
         }
-        let clock_btn = toolbar_icon_button(ui, CLOCK, "Uhr / Silvester-Countdown einfügen", &theme);
+        let clock_btn = btn(ui, CLOCK, "Countdown", "Uhr oder Countdown einfügen");
         egui::Popup::menu(&clock_btn).show(|ui| {
-            for (id, label) in [("thuthi_uhr", "Uhr"), ("thuthi_silvester", "Silvester-Countdown (bis 00:00)")] {
+            for (id, label) in [("thuthi_uhr", "Uhr"), ("thuthi_gottesdienst", "Gottesdienst-Countdown"), ("thuthi_silvester", "Silvester-Countdown (bis 00:00)")] {
                 if ui.button(label).clicked() {
                     let item = crate::core::models::PlaylistItem {
                         id: crate::core::preferences::new_id("playlist"),

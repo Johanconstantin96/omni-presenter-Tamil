@@ -272,6 +272,19 @@ impl AppTheme {
         active: bool,
         size: egui::Vec2,
     ) -> egui::Response {
+        self.icon_button_labeled(ui, icon, None, tooltip, active, size)
+    }
+
+    /// Thuthi: Symbol mit kleiner Beschriftung darunter.
+    pub fn icon_button_labeled(
+        &self,
+        ui: &mut egui::Ui,
+        icon: &str,
+        label: Option<&str>,
+        tooltip: &str,
+        active: bool,
+        size: egui::Vec2,
+    ) -> egui::Response {
         let enabled = ui.is_enabled();
         let (rect, response) = ui.allocate_exact_size(
             size,
@@ -337,13 +350,30 @@ impl AppTheme {
             self.icon_default
                 .lerp_to_gamma(self.accent, selected.max(hover * 0.7))
         };
-        ui.painter().text(
-            draw_rect.center(),
-            egui::Align2::CENTER_CENTER,
-            icon,
-            egui::FontId::proportional(if size.x > 32.0 { 20.0 } else { 16.0 }),
-            color,
-        );
+        if let Some(label) = label {
+            ui.painter().text(
+                draw_rect.center_top() + egui::vec2(0.0, 13.0),
+                egui::Align2::CENTER_CENTER,
+                icon,
+                egui::FontId::proportional(17.0),
+                color,
+            );
+            ui.painter().text(
+                draw_rect.center_bottom() - egui::vec2(0.0, 9.0),
+                egui::Align2::CENTER_CENTER,
+                label,
+                egui::FontId::proportional(10.5),
+                color,
+            );
+        } else {
+            ui.painter().text(
+                draw_rect.center(),
+                egui::Align2::CENTER_CENTER,
+                icon,
+                egui::FontId::proportional(if size.x > 32.0 { 20.0 } else { 16.0 }),
+                color,
+            );
+        }
         let resp = if enabled {
             response.on_hover_cursor(egui::CursorIcon::PointingHand)
         } else {
