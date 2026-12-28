@@ -990,3 +990,18 @@ fn thuthi_every_verse_of_a_range_stays_bible_with_tamil() {
         assert!(slide.chars().any(|c| ('\u{0B80}'..='\u{0BFF}').contains(&c)), "Tamil fehlt: {slide}");
     }
 }
+
+#[test]
+fn thuthi_agenda_range_is_one_slide_per_verse_even_when_merged() {
+    let mut state = ControlPanelState::default();
+    state.bible_version = "LUTHER1912".into();
+    state.settings.bible_settings.parallel_version = "OV1957".into();
+    state.bible.merge_selection = true;
+    state.bible.search = "Psalm 1:1-4".into();
+    super::search::prepare_search(&mut state);
+    add_to_playlist(&mut state);
+    let item = state.playlist.last().unwrap().clone();
+    assert_eq!(item.title.matches("1").count() >= 1, true);
+    let slides = crate::core::slides::parse_slides_from_text(&item.content);
+    assert_eq!(slides.len(), 4, "{}", item.content);
+}

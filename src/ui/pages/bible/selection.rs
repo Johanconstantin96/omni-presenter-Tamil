@@ -120,6 +120,11 @@ pub fn selected_passage(state: &ControlPanelState) -> Option<BiblePassage> {
 /// range; otherwise each selected verse becomes its own slide. The repertory and shortcuts keep
 /// these slides together in a single entry.
 pub fn selection_passages(state: &ControlPanelState) -> Vec<BiblePassage> {
+    passages_for(state, state.bible.merge_selection)
+}
+
+/// Thuthi: `merge = false` → jeder Vers eine eigene Folie.
+fn passages_for(state: &ControlPanelState, merge: bool) -> Vec<BiblePassage> {
     let Some(bible) = state.bible.library.get(&state.bible_version) else {
         return Vec::new();
     };
@@ -129,7 +134,7 @@ pub fn selection_passages(state: &ControlPanelState) -> Vec<BiblePassage> {
     let Some(chapter_verses) = bible.chapter(book, state.bible_chapter) else {
         return Vec::new();
     };
-    if (state.bible.merge_selection && !state.settings.bible_settings.one_verse_per_slide)
+    if (merge && !state.settings.bible_settings.one_verse_per_slide)
         || start == end
     {
         let Some(verses) = chapter_verses.get(start - 1..end) else {
@@ -310,7 +315,9 @@ pub(super) fn is_in_selection(state: &ControlPanelState, number: usize) -> bool 
 /// verse per slide unless "juntar em um slide" is enabled.
 fn selection_entry(state: &ControlPanelState) -> Option<(String, String, String)> {
     let passage = selected_passage(state)?;
-    let content = selection_passages(state)
+    // Thuthi: In der Agenda ist jeder Vers immer eine eigene, einzeln klickbare Folie –
+    // unabhängig von „Auf einer Folie zusammenfassen“ (das gilt nur fürs direkte Projizieren).
+    let content = passages_for(state, false)
         .into_iter()
         .map(|part| part.content)
         .collect::<Vec<_>>()
