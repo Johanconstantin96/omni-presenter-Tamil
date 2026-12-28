@@ -362,13 +362,13 @@ fn classic_scene(
         let ivory = Color32::from_rgb(246, 240, 226);
         let mut painter = painter.clone();
         painter.multiply_opacity(text_alpha);
-        shadowed(&painter, Pos2::new(cx, at(0.40)), &year.to_string(), font(&painter, SERIF, h * 0.30), gold);
+        shadowed(&painter, Pos2::new(cx, at(0.37)), &year.to_string(), font(&painter, SERIF, h * 0.37), gold);
         painter.line_segment(
-            [Pos2::new(cx - w * 0.09, at(0.63)), Pos2::new(cx + w * 0.09, at(0.63))],
+            [Pos2::new(cx - w * 0.1, at(0.635)), Pos2::new(cx + w * 0.1, at(0.635))],
             Stroke::new((h / 540.0).max(1.0), Color32::from_rgb(200, 175, 125)),
         );
-        shadowed(&painter, Pos2::new(cx, at(0.71)), "Frohes neues Jahr", font(&painter, SERIF, h * 0.09), ivory);
-        shadowed(&painter, Pos2::new(cx, at(0.81)), "இனிய புத்தாண்டு வாழ்த்துக்கள்", egui::FontId::proportional(h * 0.048), ivory);
+        shadowed(&painter, Pos2::new(cx, at(0.725)), "Frohes neues Jahr", font(&painter, SERIF, h * 0.12), ivory);
+        shadowed(&painter, Pos2::new(cx, at(0.845)), "இனிய புத்தாண்டு வாழ்த்துக்கள்", egui::FontId::proportional(h * 0.068), ivory);
         painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
         return;
     }
