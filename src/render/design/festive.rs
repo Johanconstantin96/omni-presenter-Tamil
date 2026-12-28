@@ -203,7 +203,8 @@ pub fn paint(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option
     painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
 }
 
-/// Nach Mitternacht nur noch den Glückwunsch zeigen: Uhr und „Noch bis …“ ausblenden.
+/// Vor Mitternacht ohne Vers; ab 00:00 Glückwunsch + Vers. Ältere Silvester-Designs:
+/// Uhr und „Noch bis …“ nach Mitternacht ausblenden.
 pub fn foreground(
     scene: &crate::core::design::DesignDocument,
     now_ms: u64,
@@ -211,14 +212,58 @@ pub fn foreground(
     use crate::core::design::LayerContent;
     let mut fg = scene.clone();
     fg.background_mode = "transparent".into();
-    if target(scene).is_some_and(|target| now_ms >= target) {
-        fg.layers.retain(|layer| match &layer.content {
+    let celebrating = target(scene).is_some_and(|target| now_ms >= target);
+    fg.layers.retain(|layer| {
+        if layer.name == "Vers" {
+            return celebrating;
+        }
+        if !celebrating {
+            return true;
+        }
+        match &layer.content {
             LayerContent::Clock { .. } => false,
             LayerContent::Text(text) => !text.starts_with("Noch bis"),
             _ => true,
-        });
-    }
+        }
+    });
     fg
+}
+
+/// Thuthi: Pfad eines echten Feuerwerk-Videos aus den Medien (jedes Bild aus frame.rs gesetzt).
+pub static FIREWORK_VIDEO: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Schlichter Hintergrund: Schwarz mit warmem Schimmer; ab 00:00 echtes Feuerwerk-Video,
+/// falls vorhanden, sonst das gezeichnete Feuerwerk.
+pub fn paint_elegant(painter: &egui::Painter, rect: Rect, now_ms: u64, target_ms: Option<u64>) {
+    let celebrating = target_ms.is_some_and(|target| now_ms >= target);
+    let video = FIREWORK_VIDEO.lock().ok().and_then(|v| v.clone());
+    if celebrating {
+        if let Some(path) = video {
+            let mut theme = crate::core::models::PresentationTheme::default();
+            theme.bg_type = "video".into();
+            theme.options.video.path = path;
+            theme.options.video.repeat = true;
+            theme.options.video.paused = false;
+            crate::render::paint_theme_bg(painter, rect, &theme, 0.0);
+            // leicht abdunkeln, damit der Text gut lesbar bleibt
+            painter.rect_filled(rect, 0.0, Color32::from_black_alpha(90));
+            painter.ctx().request_repaint_after(std::time::Duration::from_millis(33));
+            return;
+        }
+        paint(painter, rect, now_ms, target_ms);
+        return;
+    }
+    let painter = painter.with_clip_rect(painter.clip_rect().intersect(rect));
+    painter.rect_filled(rect, 0.0, Color32::BLACK);
+    let t = (now_ms % 600_000) as f32 / 1000.0;
+    let breathe = 0.85 + 0.15 * (t * 0.35).sin();
+    glow(
+        &painter,
+        Pos2::new(rect.center().x, rect.bottom() + rect.height() * 0.35),
+        rect.width() * 0.55,
+        Color32::from_rgba_unmultiplied(120, 92, 40, (70.0 * breathe) as u8),
+    );
+    painter.ctx().request_repaint_after(std::time::Duration::from_millis(100));
 }
 
 /// Mitternacht aus dem Countdown des Designs.

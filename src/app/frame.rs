@@ -31,6 +31,18 @@ impl PresentationApp {
         if let Some(minutes) = crate::core::preferences::parse_clock_time(&self.control_state.settings.service_start_time) {
             crate::core::design::SERVICE_START_MINUTES.store(minutes, std::sync::atomic::Ordering::Relaxed);
         }
+        // Thuthi: echtes Feuerwerk-Video für den Silvester-Countdown (Datei mit „Feuerwerk“/„Firework“).
+        if let Ok(mut slot) = crate::render::design::festive::FIREWORK_VIDEO.lock() {
+            *slot = self
+                .control_state
+                .media_items
+                .iter()
+                .find(|m| {
+                    let name = format!("{} {}", m.title, m.file_path).to_lowercase();
+                    name.contains("feuerwerk") || name.contains("firework")
+                })
+                .map(|m| m.file_path.clone());
+        }
         // Thuthi: Logo pro Element (z. B. beim Intro aus, bei Liedern an).
         self.control_state.sync_logo_for_live(&self.slide_deck);
         // Thuthi: Design pro Element (Agenda-Eintrag), Standard Schwarz.

@@ -153,6 +153,16 @@ impl Countdown {
             return self.finished_text.clone();
         }
         let seconds = remaining.div_ceil(1000);
+        // Thuthi: Silvester – über 1 Std. nur grob, letzte 10 Sekunden einzeln (10 … 1).
+        if self.target_unix_ms.is_some() && !self.daily_service {
+            return if seconds >= 3600 {
+                format!("noch {} Std. {:02} Min.", seconds / 3600, seconds / 60 % 60)
+            } else if seconds <= 10 {
+                seconds.to_string()
+            } else {
+                format!("{:02}:{:02}", seconds / 60, seconds % 60)
+            };
+        }
         if seconds >= 3600 {
             format!(
                 "{:02}:{:02}:{:02}",
@@ -1031,46 +1041,55 @@ pub fn thuthi_clock_designs() -> Vec<DesignDocument> {
     clock.layers.push(time);
 
     let (target, year) = next_new_year();
-    let gold = [255, 214, 102, 255];
+    // Thuthi: Silvester – schlicht in Schwarz & Champagner-Gold. Die Jahreszahl wird jedes Jahr
+    // automatisch neu berechnet; um 00:00 läuft ein echtes Feuerwerk-Video (Datei mit
+    // „Feuerwerk“/„Firework“ im Namen unter Medien), sonst ein gezeichnetes Feuerwerk.
+    let champagne = [231, 201, 140, 255];
+    let soft_white = [236, 233, 226, 235];
     let mut silvester = base("thuthi_silvester", "Silvester-Countdown");
-    // Nachthimmel mit goldenen Lichtern und Feuerwerk (render/design/festive.rs).
     silvester.background_mode = "silvester".into();
-    silvester.background = [10, 12, 34, 255];
+    silvester.background = [0, 0, 0, 255];
 
-    let mut small_clock = DesignLayer::new(LayerContent::Clock { seconds: false, date: false });
-    small_clock.name = "Uhrzeit".into();
-    small_clock.rect = [0.05, 0.06, 0.90, 0.10];
-    small_clock.font_size = 48.0;
-    small_clock.set_font_weight(500);
-    small_clock.color = [226, 232, 240, 220];
-    small_clock.align = "center".into();
-    silvester.layers.push(small_clock);
-
-    let mut label = DesignLayer::new(LayerContent::Text(format!("Noch bis {year}")));
-    label.name = "Überschrift".into();
-    label.rect = [0.05, 0.24, 0.90, 0.12];
-    label.font_size = 64.0;
-    label.set_font_weight(700);
-    label.color = gold;
-    label.align = "center".into();
-    silvester.layers.push(label);
+    let mut year_layer = DesignLayer::new(LayerContent::Text(year.to_string()));
+    year_layer.name = "Jahr".into();
+    year_layer.rect = [0.05, 0.14, 0.90, 0.34];
+    year_layer.font_size = 250.0;
+    year_layer.set_font_weight(300);
+    year_layer.color = champagne;
+    year_layer.align = "center".into();
+    silvester.layers.push(year_layer);
 
     let mut countdown = DesignLayer::new(LayerContent::Countdown(Countdown {
         duration_secs: 0,
         remaining_ms: 0,
         started_at: None,
-        finished_text: format!("Happy New Year\n{year}"),
+        finished_text: "Frohes neues Jahr\nஇனிய புத்தாண்டு வாழ்த்துக்கள்".into(),
         auto_start: true,
         target_unix_ms: Some(target),
         daily_service: false,
     }));
     countdown.name = "Countdown".into();
-    countdown.rect = [0.04, 0.38, 0.92, 0.46];
-    countdown.font_size = 190.0;
-    countdown.set_font_weight(800);
-    countdown.color = gold;
+    countdown.rect = [0.05, 0.52, 0.90, 0.22];
+    countdown.font_size = 96.0;
+    countdown.set_font_weight(300);
+    countdown.color = soft_white;
     countdown.align = "center".into();
     silvester.layers.push(countdown);
+
+    // Erst nach Mitternacht sichtbar (render/design/festive.rs).
+    let mut verse = DesignLayer::new(LayerContent::Text(
+        "„Seine Barmherzigkeit hat noch kein Ende, sondern sie ist alle Morgen neu.“\n\
+         அவருடைய இரக்கங்களுக்கு முடிவில்லை. அவைகள் காலைதோறும் புதியவைகள்.\n\
+         Klagelieder 3,22–23"
+            .into(),
+    ));
+    verse.name = "Vers".into();
+    verse.rect = [0.08, 0.78, 0.84, 0.16];
+    verse.font_size = 34.0;
+    verse.set_font_weight(400);
+    verse.color = champagne;
+    verse.align = "center".into();
+    silvester.layers.push(verse);
 
     // Gottesdienst-Countdown: zählt bis zur eingestellten Uhrzeit, danach nur noch schwarz (+ Logo).
     let mut service = base("thuthi_gottesdienst", "Gottesdienst-Countdown");
