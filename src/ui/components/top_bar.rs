@@ -61,6 +61,8 @@ pub fn render_top_bar(
                     ui.close();
                 }
             });
+            ui.add_space(4.0);
+            super::icon_sidebar::render_nav_inline(ui, state);
             ui.add_space(8.0);
 
         // 2. Right-side options cluster (operador, telas web, status)

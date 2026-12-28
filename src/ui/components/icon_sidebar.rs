@@ -147,3 +147,41 @@ pub fn render_icon_sidebar(ui: &mut egui::Ui, state: &mut ControlPanelState) {
         });
     });
 }
+
+/// Thuthi: Navigation als Knöpfe mit Beschriftung oben in der Leiste (spart die linke Spalte).
+pub fn render_nav_inline(ui: &mut egui::Ui, state: &mut ControlPanelState) {
+    let theme = state.theme.clone();
+    let mut nav = |ui: &mut egui::Ui, icon: &str, label: &str, active: bool| -> egui::Response {
+        let text = egui::RichText::new(format!("{icon}  {label}"))
+            .size(13.0)
+            .color(if active { theme.accent } else { theme.text_secondary });
+        let button = egui::Button::new(text)
+            .min_size(Vec2::new(0.0, 28.0))
+            .corner_radius(theme.radius_sm)
+            .fill(if active { theme.accent_soft } else { theme.bg_panel })
+            .stroke(if active {
+                egui::Stroke::new(1.0, theme.accent.linear_multiply(0.55))
+            } else {
+                egui::Stroke::NONE
+            });
+        ui.add(button).on_hover_cursor(egui::CursorIcon::PointingHand)
+    };
+    let is_home = state.active_sidebar_page == SidebarPage::Home;
+    if nav(ui, ICON_LYRICS, "Lieder", is_home).clicked() {
+        state.active_sidebar_page = SidebarPage::Home;
+    }
+    if state.settings.bible_enabled {
+        let is_bible = state.active_sidebar_page == SidebarPage::Bible;
+        if nav(ui, ICON_BIBLE, "Bibel", is_bible).clicked() {
+            if is_bible {
+                state.bible.show_search = !state.bible.show_search;
+                state.bible.search_focus = state.bible.show_search;
+            } else {
+                state.active_sidebar_page = SidebarPage::Bible;
+            }
+        }
+    }
+    if nav(ui, egui_phosphor::regular::SLIDERS_HORIZONTAL, "Einstellungen", state.settings_ui.open).clicked() {
+        state.settings_ui.open = !state.settings_ui.open;
+    }
+}

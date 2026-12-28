@@ -342,7 +342,8 @@ impl eframe::App for PresentationApp {
         let theme = self.control_state.theme.clone();
 
         // Chrome (left navigation, top bar, presentation dock)
-        self.draw_left_sidebar(ui, &theme);
+        // Thuthi: keine linke Leiste mehr – Lieder/Bibel/Einstellungen sitzen oben in der Titelleiste.
+        let _ = Self::draw_left_sidebar;
         self.draw_top_bar(ui, &theme);
         self.draw_presentation_dock(ui, &theme);
 
